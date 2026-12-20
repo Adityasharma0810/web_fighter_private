@@ -1,0 +1,18 @@
+{
+  "name": "brawl-buds",
+  "version": "1.0.0",
+  "description": "A local one-player rooftop fighting game with three fighters and three bot levels.",
+  "private": true,
+  "scripts": {
+    "start": "node tools/serve.cjs",
+    "test": "node --test tests/battle.test.cjs",
+    "build": "node tools/build.cjs",
+    "test:browser": "node tests/browser.cjs"
+  },
+  "license": "UNLICENSED",
+  "type": "commonjs",
+  "devDependencies": {
+    "playwright-core": "^1.66.1",
+    "prettier": "^3.6.2"
+  }
+}

@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#100c1e" />
+    <title>Brawl Buds • Rooftop Showdown</title>
+    <link rel="icon" type="image/svg+xml" href="assets/fist.svg" />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="fighters.js"></script>
+    <script defer src="battle.js"></script>
+    <script defer src="audio.js"></script>
+    <script defer src="render.js"></script>
+    <script defer src="game.js"></script>
+  </head>
+  <body>
+    <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <symbol id="pad" viewBox="0 0 24 24">
+        <path
+          d="M8 5.5c-3.6-.6-4.8 1-5.6 5.3L1 17c-.5 3.4 2.4 4.1 4.5 2l2.7-3h7.6l2.7 3c2.1 2.1 5 1.4 4.5-2l-1.4-6.2c-.8-4.3-2-5.9-5.6-5.3a19 19 0 0 1-8 0Z"
+        />
+        <path d="M5.4 10.8h4M7.4 8.8v4m8-.7h.1m2.6-2.5h.1" />
+      </symbol>
+      <symbol id="volume" viewBox="0 0 24 24">
+        <path d="M3 9h4l5-5v16l-5-5H3zM16 8a6 6 0 0 1 0 8m2.9-11a10 10 0 0 1 0 14" />
+      </symbol>
+      <symbol id="mute" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 10l5 5m0-5-5 5" /></symbol>
+      <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5" /></symbol>
+      <symbol id="shrink" viewBox="0 0 24 24"><path d="M9 4v5H4m11-5v5h5M4 15h5v5m11-5h-5v5" /></symbol>
+      <symbol id="bot" viewBox="0 0 24 24">
+        <rect x="3" y="7" width="18" height="14" rx="4" />
+        <path d="M12 7V3M10.5 3h3M1 12v4m22-4v4M8 12v2m8-2v2m-6 3h4" />
+      </symbol>
+      <symbol id="shuffle" viewBox="0 0 24 24">
+        <path
+          d="M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2c2 0 3.4-1 4.5-3M14 9c1-2 2.5-3 4-3h3m-3-3 3 3-3 3"
+        />
+      </symbol>
+      <symbol id="left" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7" /></symbol>
+      <symbol id="right" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" /></symbol>
+      <symbol id="up" viewBox="0 0 24 24"><path d="M5 15l7-7 7 7" /></symbol>
+      <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5" /></symbol>
+      <symbol id="pause-icon" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14M16 5v14" /></symbol>
+      <symbol id="heart" viewBox="0 0 24 24">
+        <path
+          fill="currentColor"
+          stroke="none"
+          d="M12 22C8 18 1 13 1 7.8 1 2.1 8.1.4 12 5.3 16.8-.3 23 2.9 23 7.8c0 5-7.4 11-11 14.2Z"
+        />
+      </symbol>
+      <symbol id="claws" viewBox="0 0 24 24">
+        <path
+          fill="currentColor"
+          stroke="none"
+          d="m0 20 6-15 6-4L0 20Zm5 3L12 5l6-4L5 23Zm7 0 7-17 5-3-12 20Z"
+        />
+      </symbol>
+      <symbol id="burger" viewBox="0 0 24 24">
+        <path
+          fill="currentColor"
+          stroke="none"
+          fill-rule="evenodd"
+          d="M1 10C1 0 23 0 23 10Zm4-3v1h2V7Zm6-2v1h2V5Zm6 2v1h2V7ZM.6 13.6Q.6 12 2 12h20q3 1.5 0 3H2q-1.4 0-1.4-1.4ZM1 17h22q0 4-4 4H5q-4 0-4-4Z"
+        />
+      </symbol>
+      <symbol id="bolt" viewBox="0 0 24 24">
+        <path d="M14 2 3 14h8l-1 8 11-13h-8Z" fill="currentColor" stroke="none" />
+      </symbol>
+      <symbol id="go" viewBox="0 0 34 26">
+        <path fill="currentColor" stroke="none" d="M0 1h10l9 12-9 12H0l9-12zm14 0h10l9 12-9 12H14l9-12z" />
+      </symbol>
+    </svg>
+    <main id="app">
+      <section id="select" aria-label="Fighter select">
+        <div class="sky"></div>
+        <div class="specks"></div>
+        <header>
+          <div class="brand">
+            <img src="assets/fist.svg" alt="" /><span>BRAWL <b>BUDS</b></span>
+          </div>
+          <nav aria-label="Game settings">
+            <button class="utility controls">
+              <svg><use href="#pad" /></svg>Controls
+            </button>
+            <button class="utility audio" aria-label="Mute sound">
+              <svg><use href="#volume" /></svg>
+            </button>
+            <button class="utility screen" aria-label="Enter fullscreen">
+              <svg><use href="#expand" /></svg>
+            </button>
+          </nav>
+        </header>
+        <div class="pick">
+          <h1>
+            <i></i><span>Choose your <em>fighter</em></span
+            ><i></i>
+          </h1>
+          <div id="roster" role="group" aria-label="Choose your fighter"></div>
+          <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+          <div class="options">
+            <div class="stepper" id="rival">
+              <button aria-label="Previous opponent">
+                <svg><use href="#left" /></svg>
+              </button>
+              <button class="choice" aria-label="Change opponent">
+                <span
+                  ><svg><use href="#shuffle" /></svg>Opponent</span
+                ><strong aria-live="polite">Random</strong>
+              </button>
+              <button aria-label="Next opponent">
+                <svg><use href="#right" /></svg>
+              </button>
+            </div>
+            <button class="primary" id="fight">
+              <span>Fight!</span><svg><use href="#go" /></svg>
+            </button>
+            <div class="stepper" id="level">
+              <button aria-label="Previous bot difficulty">
+                <svg><use href="#left" /></svg>
+              </button>
+              <button class="choice" aria-label="Change bot difficulty">
+                <span
+                  ><svg><use href="#bot" /></svg>Bot level</span
+                ><strong aria-live="polite">Normal</strong>
+              </button>
+              <button aria-label="Next bot difficulty">
+                <svg><use href="#right" /></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+        <footer>
+          <span><kbd>←</kbd><kbd>→</kbd> Select fighter</span><span><kbd>Enter</kbd> Fight</span
+          ><span><kbd>C</kbd> Controls</span>
+        </footer>
+      </section>
+      <section id="arena" aria-label="Fight" hidden>
+        <canvas id="stage" width="1440" height="810" aria-label="Rooftop fighting arena"></canvas>
+        <div id="hud">
+          <div class="health"></div>
+          <div class="timer"><b id="time">60</b></div>
+          <div class="health rhs"></div>
+        </div>
+        <button class="utility" id="pause" aria-label="Pause">
+          <svg><use href="#pause-icon" /></svg>
+        </button>
+        <div id="announce" role="status"></div>
+        <div id="tips"></div>
+        <div id="touch">
+          <div class="dpad">
+            <button data-action="left" aria-label="Move left">
+              <svg><use href="#left" /></svg>
+            </button>
+            <button data-action="jump" aria-label="Jump">
+              <svg><use href="#up" /></svg>
+            </button>
+            <button data-action="right" aria-label="Move right">
+              <svg><use href="#right" /></svg>
+            </button>
+          </div>
+          <div class="attacks">
+            <button data-action="guard">Block</button><button data-action="light">Light</button>
+            <button data-action="heavy">Heavy</button><button data-action="special">Special</button>
+          </div>
+        </div>
+      </section>
+      <dialog id="modal" aria-labelledby="modal-title">
+        <button class="utility" id="close-modal" aria-label="Close">
+          <svg><use href="#close" /></svg>
+        </button>
+        <div id="panel"></div>
+      </dialog>
+    </main>
+  </body>
+</html>
