@@ -7,8 +7,10 @@ function loadArt(name) {
   return img;
 }
 const rooftop = loadArt('rooftop');
+const stuntTeam = loadArt('sharma-duo');
 const sheets = Object.fromEntries(fighters.map((f) => [f.id, loadArt(f.id + '-moves')]));
 const hitLabels = {
+  sharma: ['POW!', 'SNAP!', 'GHOSTED!'],
   akshat: ['BAM!', 'POW!', 'MWAH!'],
   adwika: ['SLAP!', 'CHOMP!', 'YANK!'],
   shantanu: ['BAM!', 'POW!', 'WHAM!'],
@@ -19,6 +21,7 @@ const hitLabels = {
 // Each hand-drawn atlas contains 16 distinct poses, read left to right.
 // Offsets pin the planted foot during each strike and transition.
 const anchors = {
+  sharma: [15, 12, 13, -4, 24, 14, 32, 44, 20, 5, 5, 0, 11, 19, 15, 0],
   raj: [4, 4, 0, -3, 25, 7, 24, 23, 7, 3, 0, 0, 9, 0, 15, 5],
   akshat: [5, 5, 0, -4, 26, 9, 68, 23, 8, 2, 0, 0, 9, 0, 11, 12],
   adwika: [5, 12, 0, 0, 23, 11, 29, 20, 4, 7, 0, 0, 14, 12, 26, 0],
@@ -65,6 +68,25 @@ const bookwormFrames = [
   [627, 941, 313, 306],
   [941, 925, 313, 322],
 ];
+const sharmaFrames = [
+  [0, 0, 310, 314],
+  [314, 0, 312, 314],
+  [627, 0, 313, 316],
+  [941, 0, 313, 309],
+  [0, 318, 313, 308],
+  [314, 316, 311, 310],
+  [626, 318, 313, 308],
+  [941, 318, 313, 250],
+  [0, 628, 313, 305],
+  [314, 627, 312, 292],
+  [627, 628, 286, 304],
+  [913, 837, 341, 91],
+  [0, 941, 308, 312],
+  [309, 945, 316, 304],
+  [626, 944, 313, 305],
+  [941, 937, 313, 312],
+];
+const customFrames = { sharma: sharmaFrames, raj: bookwormFrames, saatvika: sumoFrames };
 function frameFor(m, p) {
   if (m.ended) {
     if (p.down) return 11;
@@ -83,6 +105,11 @@ function frameFor(m, p) {
   if (p.guard) return 8;
   if (p.attack) {
     const { t, type, spec } = p.attack;
+    if (id === 'sharma') {
+      if (type === 0) return t < 0.065 ? 1 : t < 0.23 ? (p.attack.beltJab ? 13 : 4) : 0;
+      if (type === 1) return t < spec.wind - 0.035 ? 5 : t < 0.48 ? 6 : 1;
+      return t < 0.14 ? 12 : t < 0.34 ? 3 : t < 0.59 ? 7 : 12;
+    }
     if (id === 'raj') {
       if (type === 0) return t < 0.075 ? 0 : t < 0.23 ? 4 : 1;
       if (type === 1) return t < 0.08 ? 1 : t < spec.wind - 0.03 ? 5 : t < 0.52 ? 6 : 12;
@@ -109,6 +136,7 @@ function attackLift(m, p) {
   const a = p.attack;
   if (!a) return 0;
   const extraHeight = Math.max(0, m.other(p).scale - p.scale);
+  if (a.spec.ghost) return 76 * Math.sin(Math.PI * clamp((a.t - 0.22) / 0.41, 0, 1));
   if (a.spec.grab) {
     return 270 * extraHeight * clamp(Math.min((a.t - 0.1) / 0.1, (0.39 - a.t) / 0.09), 0, 1);
   }
@@ -163,12 +191,15 @@ class Renderer {
     } else if (type === 'superHit') {
       const final = data.recovery !== null;
       const color = data.blocked ? '#73efff' : data.p.fighter.color;
-      const y = (data.id === 'adwika' || data.id === 'shantanu' ? 245 : 152) * p.scale;
+      const y =
+        (data.id === 'adwika' || data.id === 'shantanu' || (data.id === 'sharma' && final) ? 245 : 152) *
+        p.scale;
       this.burst(p.x, y, color, final ? 48 : 12, final ? 930 : 440);
       this.shake = this.reduced ? 0 : final ? 22 : 6;
       if (final) {
         this.rings.push({ x: p.x, life: 0.38 });
         const word = {
+          sharma: 'BOOM!',
           raj: 'SWAT!',
           akshat: 'SLASH!',
           adwika: 'SHRED!',
@@ -177,7 +208,8 @@ class Renderer {
         };
         this.note(data.blocked ? 'BLOCK!' : word[data.id], p.x, 336, color);
       }
-      sound.play(data.blocked ? 'guard' : final ? (data.id === 'raj' ? 'swat' : 'slam') : data.id);
+      if (data.id === 'sharma') sound.play('blast', final);
+      else sound.play(data.blocked ? 'guard' : final ? (data.id === 'raj' ? 'swat' : 'slam') : data.id);
       return;
     } else if (type === 'miss') {
       this.note('MISS!', p.x, 248, '#fff');
@@ -199,14 +231,17 @@ class Renderer {
         y = data.spec.splash ? 54 : p.y + Math.min(212 * hitter.scale + attackLift(m, hitter), 265 * p.scale);
       this.burst(x, y, color, data.kind ? 30 : 17);
       this.shake = data.blocked ? 3 : data.spec.splash ? 22 : data.kind ? 14 : 7;
-      const label = data.blocked ? 'BLOCK!' : hitLabels[hitter.fighter.id][data.kind];
+      const label = data.blocked ? 'BLOCK!' : hitLabels[hitter.fighter.id][data.belt ? 1 : data.kind];
       this.note(
         label,
         x - p.dir * 78,
         p.y + 212 * p.scale + (data.spec.bite || data.spec.feast ? 140 : 92),
         color,
       );
-      sound.play(data.blocked ? 'guard' : hitter.fighter.id === 'raj' ? 'raj' : 'impact', data.kind);
+      sound.play(
+        data.blocked ? 'guard' : data.belt ? 'belt' : hitter.fighter.id === 'raj' ? 'raj' : 'impact',
+        data.kind,
+      );
       if (!data.blocked && data.spec.knockdown) this.rings.push({ x: p.x, life: 0.38 });
       return;
     }
@@ -232,7 +267,7 @@ class Renderer {
     const c = this.ctx,
       sheet = sheets[p.fighter.id];
     const dx = anchors[p.fighter.id][index] + offset;
-    const frames = p.fighter.id === 'saatvika' ? sumoFrames : p.fighter.id === 'raj' ? bookwormFrames : null;
+    const frames = customFrames[p.fighter.id];
     if (frames) {
       const [sx, sy, w, h] = frames[index];
       c.drawImage(sheet, sx, sy, w, h, dx - w / 2, -h, w, h);
@@ -257,7 +292,23 @@ class Renderer {
     const pulled = p.grabbed > 0 && frame === 11 && !m.ended;
     c.scale((pulled ? -p.dir : p.dir) * p.scale, p.scale);
     if (pulled) c.translate(24, -22);
-    if (a && (frame === 6 || ((a.spec.feast || a.spec.splash) && frame === 7))) {
+    if (phasing(a)) {
+      if (!this.reduced) {
+        c.save();
+        c.strokeStyle = p.fighter.color;
+        for (let i = 1; i <= 5; i++) {
+          c.globalAlpha = 0.36 - i * 0.055;
+          this.sprite(p, frame, -45 * i);
+          c.lineWidth = 5;
+          c.beginPath();
+          c.moveTo(-236 + 11 * i, -65 - 32 * i);
+          c.lineTo(64, -65 - 32 * i);
+          c.stroke();
+        }
+        c.restore();
+      }
+      c.globalAlpha = 0.46;
+    } else if (a && (frame === 6 || ((a.spec.feast || a.spec.splash) && frame === 7))) {
       c.save();
       c.globalAlpha = 0.16;
       this.sprite(p, frame, -55);

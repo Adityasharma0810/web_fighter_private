@@ -37,6 +37,72 @@ test('A skill must recharge before a second use', () => {
   step(m, 200);
   assert.equal(m.people[1].hp, maxHealth - 38);
 });
+
+test('Sharma uses the belt for heavy swings and every third jab, with extra reach', () => {
+  const m = sparring(5, 270);
+  const [p, q] = m.people;
+  const hits = [];
+  m.event = (type, target, data) => {
+    if (type === 'impact') hits.push([data.kind, data.belt]);
+  };
+  for (let jab = 1; jab <= 4; jab++) {
+    p.x = 390;
+    q.x = 660;
+    p.vx = q.vx = 0;
+    m.input('light');
+    step(m, 1);
+    assert.equal(!!p.attack.beltJab, jab === 3);
+    step(m, 66);
+    assert.equal(q.hp, maxHealth - (jab >= 3 ? 7 : 0));
+  }
+  m.input('heavy');
+  step(m, 106);
+  assert.equal(q.hp, maxHealth - 7 - 15);
+  assert.deepEqual(hits, [[0, true], [1, true]]);
+});
+
+test('Ghost Rush phases through incoming projectiles only during its dash', () => {
+  for (const [distance, damage] of [
+    [90, 19],
+    [330, 0],
+  ]) {
+    const m = sparring(5, 720);
+    const [p, q] = m.people;
+    m.shots.push({ owner: q, x: p.x + distance, y: 217, attack: { type: 2, spec: skills.akshat[2] } });
+    m.input('special');
+    step(m, 150);
+    assert.equal(p.hp, maxHealth - damage);
+    assert.equal(m.shots.length, 0);
+  }
+});
+
+test('Love Bomb hits once on partner impact and once after Sharma runs in, on both sides', () => {
+  for (const side of [0, 1]) {
+    const hits = [];
+    const m = new Battle(fighters[side ? 1 : 5], fighters[side ? 5 : 1], 1, (type, target) => {
+      if (type === 'superHit') hits.push(target.hp);
+    });
+    const p = m.people[side],
+      q = m.other(p);
+    m.intro = 0;
+    p.charge = 100;
+    m.decide = () => ({ super: !!side });
+    if (!side) m.input('super');
+    step(m, 270);
+    assert.equal(m.superMove.id, 'sharma');
+    assert.deepEqual(hits, []);
+    assert.ok(Math.abs(p.x - q.x) > 600);
+    step(m, 70);
+    assert.deepEqual(hits, [164]);
+    step(m, 92);
+    assert.ok(Math.abs(p.x - q.x) < 200);
+    assert.equal(m.time, 60);
+    step(m, 105);
+    assert.deepEqual(hits, [164, 100]);
+    assert.equal(m.superMove, null);
+    assert.ok(m.time < 60 && p.charge < 1);
+  }
+});
 test('A well timed jump clears the flying kiss', () => {
   const m = sparring(0, 650);
   m.input('special');

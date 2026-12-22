@@ -2,9 +2,35 @@
 
 The built-in imagegen tool generated these illustrations. The game uses local WebP copies in [assets](assets/). The roster uses Akshat’s replacement portrait and the pose sheet derived from it. The original photos are not included in the game.
 
-Each pose sheet uses four rows of four frames with transparent backgrounds. Each reference portrait was supplied to the tool for its matching pose sheet. The first reference for Akshat’s new portrait was the upright screenshot. The second was the sideways screenshot. Adwika and Shantanu each had one reference photo.
+Each fighter’s main pose sheet uses four rows of four frames with transparent backgrounds. Sharma’s extra stunt sheet uses two rows of three frames. Each reference portrait was supplied to the tool for its matching pose sheet. The first reference for Akshat’s new portrait was the upright screenshot. The second was the sideways screenshot. Adwika and Shantanu each had one reference photo.
 
 ## Final prompts
+
+### [sharma.webp](assets/sharma.webp)
+
+Sharma’s existing portrait is the edit target. His original likeness comes from the supplied photo.
+
+Use case: precise-object-edit. Edit target is this vertical comic roster portrait of Sharma. Replace ONLY the entire spiked bat and handle with a normal everyday medium brown leather pants belt. He holds the belt folded over itself in the same gloved fist, the soft loop arching up beside his right shoulder on the viewer’s right. A recognizable rectangular silver frame buckle with its prong is high beside his cheek on the front face of the strap against the green, and a loose end with a single row of plain punched adjustment holes hangs down. Show flexible curved strap edges, subtle leather edge stitching. No spikes, studs, rigid handle, bat or other weapon. Keep his EXACT face and likeness, glasses, hair, smile, composition, scale, hand, black and gold jacket, burgundy shirt, lime green halftone background and comic ink texture unchanged, no type. Preserve 2:3 aspect, full bleed.
+
+### [sharma-moves.webp](assets/sharma-moves.webp)
+
+The existing pose sheet is the edit target. The game uses the three new belt poses in cells 6, 7 and 14 and keeps the other thirteen original poses.
+
+Use case: precise-object-edit. Edit target is this square 4x4 game sprite sheet of one man in a black jacket. Change only the prop in the three poses where he holds a spiked bat. Replace it completely with one normal medium brown leather pants belt, flexible strap with punched holes, light tan stitched edges and a visible small rectangular silver buckle. No spikes, studs, clubs, bat handles, swords or other weapons. Keep the exact character face, black glasses, hair, jacket, jeans and shoes. Keep all SIXTEEN frames at the same scale with the original 4 columns and 4 rows layout, each entire pose fully inside its own square cell, no overlap or clipping. In row 2 column 2 he holds the folded belt up behind his head for windup, the loose strap curving to the left. Row 2 column 3 he swings the brown belt horizontally out to the RIGHT, with an undulating S curve and silver buckle at the tip at chest height. Row 4 column 2 he snaps the leather belt forward towards the RIGHT, with a slight ripple and a visible silver buckle on the tip. Belt should read as supple, flat, and flexible. All other poses unchanged. Same crisp detailed ink comic cel shading as original, full body characters isolated on genuine transparent alpha, no frames, no text, no special effects.
+
+### [sharma-duo.webp](assets/sharma-duo.webp)
+
+The Love Bomb sequence uses the final Sharma portrait, the second supplied image as a reference for the balance pose, and the earlier stunt team concept as a costume guide.
+
+Use case: illustration-story. Make a new premium cel-shaded 2D fighting game animation sprite sheet, landscape 3:2 transparent background, SIX isolated full-body poses in an evenly spaced THREE COLUMN TWO ROW grid, every equal square cell has clear transparent margins on all four sides. Read left to right. Each scene entirely contained within its square so it can be cut out. No grid lines, no ground, no extra characters or effects. This is a comic professional tag-team wrestling and circus acrobatics routine starring two athletic ADULT stunt performers. Friendly teamwork like a stage stunt, all fully clothed.
+Image 1 is the character reference for adult man Sharma with short black hair, slight mustache, round glasses, black leather jacket with gold piping over burgundy, black jeans and black sneakers. No bat. Image 2 shows ONLY the geometrical arrangement of the balance pose for cell 1, not characters, age, or clothing. Image 3 is a reference for the detailed inked comic art style and costumes: copy the pink stuntwoman's adult athletic face and muscular build, change her hair to a loose chin-length wavy AUBURN BOB haircut, bare head, and her suit to burgundy and black. She is a strong mature adult woman in her thirties in a full-coverage padded burgundy stunt racing suit with gold stripes and white armored knee pads, white heavy boots, gloves and a white utility harness. Same look and costume in every frame. Neutral eye-level side camera. All action towards RIGHT. The round black cartoon prop bomb has a bright pink heart on its front, about the size of a basketball. Show it mounted OUTSIDE the suit, like a sports mascot backpack.
+TOP LEFT 1. Both actors in an acrobatic HUMAN CHAIR pose. Man casually seated upright smiling arms crossed one ankle crossed over the other knee on the woman's sturdy flat horizontal back. Her two hands and two knees are planted on the ground like a tabletop, head up with a determined smile facing right, perfectly flat back parallel to ground. He is fully visible, head to boots. No actual furniture. Use ONLY the positioning from image 2.
+TOP MIDDLE 2. Both actors standing side-on facing right, Sharma behind her attaching the black ball with pink heart emblem to the outside of her upper back harness with his hands; she is leaning forward, bent knees in starting pose for a race.
+TOP RIGHT 3. Both in a strong wrestling PRESS LIFT pose, Sharma crouches slightly lifting his athletic partner horizontally above his head on his outstretched arms, her boots on left, her fists reaching right superhero style, her black ball with pink heart still strapped on her back.
+BOTTOM LEFT 4. Sharma ALONE after the throw, full body arms outstretched upward toward the RIGHT in a strong throwing follow-through lunge, empty hands.
+BOTTOM MIDDLE 5. Woman ALONE flying HORIZONTALLY with BOTH fists extended forward like a superhero dive to the right, legs extended behind to the left. Clearly visible pink heart on the cartoon bomb on her back. Full silhouette in this one square, no cropping.
+BOTTOM RIGHT 6. Woman ALONE just landed in a low superhero crouch one hand touching ground, smiling and giving a thumbs up, no bomb now. Same adult face, auburn bob hair, dark red full bodysuit, white boots.
+Exactly 6 cells, same detailed hand drawn arcade ink artwork and consistent adult faces, no text, no ground, no panels, no frames, no shadows, genuine alpha transparency.
 
 ### [raj.webp](assets/raj.webp)
 

@@ -6,6 +6,11 @@ const getLine = (list) => list[Math.floor(Math.random() * list.length)];
 const recharge = 5.5;
 const maxHealth = 200;
 const skills = {
+  sharma: [
+    { wind: 0.1, duration: 0.37, reach: 222, damage: 7, force: 300, step: 23, beltEvery: 3 },
+    { wind: 0.26, duration: 0.68, reach: 293, damage: 15, force: 810, step: 31, belt: true },
+    { wind: 0.4, duration: 0.81, reach: 229, damage: 21, force: 680, step: 327, ghost: true },
+  ],
   akshat: [
     { wind: 0.09, duration: 0.35, reach: 230, damage: 7, force: 310, step: 23 },
     { wind: 0.22, duration: 0.59, reach: 295, damage: 14, force: 660, step: 35 },
@@ -65,6 +70,7 @@ function contender(fighter, index) {
     move: 0,
     walk: 0,
     chain: 0,
+    lightCount: 0,
     chainTime: 0,
     grabbed: 0,
     grip: null,
@@ -77,6 +83,17 @@ function contender(fighter, index) {
 // One cinematic owns both fighters until its last hit or missed landing.
 // Stage positions are specified facing right, then mirrored for the bot.
 const superCombos = {
+  sharma: {
+    attach: 1,
+    lift: 1.48,
+    release: 1.96,
+    start: 2.62,
+    rush: 0.81,
+    interval: 1.22,
+    hits: 2,
+    damage: 36,
+    finish: 64,
+  },
   raj: { start: 0.9, interval: 0.52, hits: 4, damage: 14, finish: 56, reach: 323 },
   akshat: { start: 1.26, interval: 0.195, hits: 6, damage: 9, finish: maxHealth },
   adwika: { start: 0.61, interval: 0.205, hits: 7, damage: 11, finish: 24 },
@@ -205,6 +222,12 @@ class SpecialMove {
     if (id === 'akshat') {
       this.stage(this.world(343), this.world(1080), 0);
       if (!this.hits) target.guard = target.side ? this.t >= 0.82 && this.botBlocks : Boolean(cmd.guard);
+    } else if (id === 'sharma') {
+      const cue = (at) => this.t >= at && this.t - dt < at;
+      if (cue(combo.lift) || cue(combo.start + combo.rush)) event('ticking', p);
+      if (cue(combo.release)) event('launch', p);
+      const rush = clamp((this.t - combo.start) / combo.rush, 0, 1);
+      this.stage(this.world(370 + 500 * rush), this.world(1050), 0);
     } else if (id === 'raj') {
       // Advance while the books attack, stopping one swatter length away.
       const rush = clamp((this.t - 1.67) / 0.48, 0, 1);
@@ -300,9 +323,14 @@ class Battle {
         this.shots.some((s) => s.owner !== p && Math.abs(s.x - p.x) < 350);
       if (threat && Math.random() < [0.1, 0.36, 0.55][l]) ai.block = 0.32;
       if (ai.wait <= 0 && !p.stun && !p.attack && ai.block <= 0 && p.y === 0) {
-        const specialRange = { akshat: 1080, adwika: 286, shantanu: 490, saatvika: 535, raj: 1080 }[
-          p.fighter.id
-        ];
+        const specialRange = {
+          akshat: 1080,
+          adwika: 286,
+          shantanu: 490,
+          saatvika: 535,
+          raj: 1080,
+          sharma: 540,
+        }[p.fighter.id];
         if (distance < specialRange && !p.cooldown && Math.random() < [0.15, 0.36, 0.49][l]) {
           move.attack = 2;
         } else if (distance < 245 || (distance < 285 && p.fighter.id !== 'shantanu')) {
@@ -346,6 +374,10 @@ class Battle {
         // Commit to the opponent's current location so they can dodge the landing.
         if (spec.splash) lunge = clamp(Math.abs(this.other(p).x - p.x) - 48, 0, spec.step);
         p.attack = { type, spec, reach, lunge, t: 0, fired: false, step: 0 };
+        if (spec.beltEvery && ++p.lightCount % spec.beltEvery === 0) {
+          p.attack.beltJab = true;
+          p.attack.reach += 38;
+        }
         if (type === 2) {
           p.cooldown = recharge;
           this.say(p, p.fighter.special, spec.splash ? spec.wind : 1.45);
@@ -421,7 +453,7 @@ class Battle {
     this.gain(target, damage * 0.55);
     target.vx = p.dir * spec.force * (blocked ? 0.48 : 1);
     p.vx = -p.dir * (blocked ? 185 : 75);
-    const impact = { damage, blocked, kind: type, spec };
+    const impact = { damage, blocked, kind: type, spec, belt: spec.belt || a.beltJab };
     if (blocked && target.side === 1 && Math.random() < [0, 0.42, 0.82][this.bot.level]) {
       this.bot.counter = 0.055;
     }
@@ -488,7 +520,7 @@ class Battle {
       s.x += s.owner.dir * 870 * dt;
       const q = this.other(s.owner);
       // The jumping pose tucks the knees. Its lower edge clears the heart.
-      if (Math.abs(q.x - s.x) < 73 * q.scale && q.y < 155) {
+      if (!phasing(q.attack) && Math.abs(q.x - s.x) < 73 * q.scale && q.y < 155) {
         contacts.push([s.owner, q, s.attack]);
         return false;
       }
@@ -577,5 +609,8 @@ class Battle {
     this.constrain();
     if (!this.time || this.people.some((p) => !p.hp)) this.finish();
   }
+}
+function phasing(attack) {
+  return attack?.spec.ghost && attack.step > 0 && attack.step < 1;
 }
 if (typeof module !== 'undefined') module.exports = { Battle, skills, maxHealth };

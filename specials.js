@@ -99,7 +99,7 @@ function drawSpecial(r, m) {
     const h = target.scale;
     oval(c, enemy - 77 * h, -148 * h, 38 * h, 151 * h, '#37dbff44', 6, '#91fcff');
   } else {
-    const hit = id === 'akshat' && m.hits;
+    const hit = (id === 'akshat' && m.hits) || (id === 'sharma' && impact < 0.32);
     pose(target, hit ? 10 : 0, 9 * recoil, 0, 0.052 * recoil);
   }
   if (id === 'saatvika') drawSling(c, m, x, enemy, pose);
@@ -121,7 +121,8 @@ function drawSpecial(r, m) {
   }
   if (id === 'shantanu') drawFeast(c, m, x, enemy, pose);
   if (id === 'raj') drawSwatTeam(c, m, x, enemy, pose);
-  if (final && m.hits && !blocked && recovery < 0.35) {
+  if (id === 'sharma') drawLoveBomb(c, m, x, enemy, pose);
+  if (id !== 'sharma' && final && m.hits && !blocked && recovery < 0.35) {
     c.save();
     c.translate(enemy, -target.y - 127 * target.scale);
     c.rotate(recovery * 2);
@@ -132,6 +133,126 @@ function drawSpecial(r, m) {
     c.restore();
   }
   c.restore();
+}
+// Each frame is pinned at the feet of the supporting acrobat. The flying
+// partner has a separate pivot at her center of mass.
+const teamFrames = [
+  [0, 0, 501, 507, 213, 498],
+  [513, 0, 503, 509, 616, 498],
+  [1024, 0, 512, 510, 1262, 503],
+  [0, 519, 475, 505, 218, 1002],
+  [478, 621, 546, 231, 756, 744],
+  [1026, 520, 510, 504, 1294, 984],
+];
+function teamPose(c, frame, x, y, scale, angle = 0) {
+  const [left, top, w, h, px, py] = teamFrames[frame];
+  c.save();
+  c.translate(x, -y);
+  c.rotate(angle);
+  c.scale(scale, scale);
+  c.drawImage(stuntTeam, left, top, w, h, left - px, top - py, w, h);
+  c.restore();
+}
+function drawHeartBlast(c, x, y, u) {
+  c.save();
+  c.translate(x, -y);
+  c.globalAlpha = 1 - u;
+  const size = 80 + 130 * u;
+  rays(c, 15, size * 1.18, size * 0.61, '#ff295e', 6);
+  rays(c, 11, size, size * 0.55, '#ffed4a');
+  rays(c, 7, size * 0.72, size * 0.42, '#fff');
+  for (let i = 0; i < 11; i++) {
+    c.save();
+    const angle = (tau * i) / 11;
+    const radius = 58 + u * (176 + 30 * (i % 3));
+    c.translate(Math.cos(angle) * radius, Math.sin(angle) * radius + 83 * u * u);
+    c.rotate(Math.sin(i * 5 + u * 6) * 0.62);
+    c.scale(0.45, 0.45);
+    paint(c, heart, i % 2 ? '#ff377d' : '#ffdf31', 6);
+    c.restore();
+  }
+  c.restore();
+}
+function drawLoveBomb(c, m, x, enemy, pose) {
+  const { t, combo, p, target, recovery } = m;
+  const elapsed = t - combo.start;
+  if (t < 0.13) {
+    pose(p, 15);
+  } else if (t < combo.attach) {
+    const bob = 4 * Math.sin(t * 7);
+    c.save();
+    c.translate(x, -155);
+    c.rotate(t * 0.32);
+    c.globalAlpha = 0.27;
+    rays(c, 18, 207, 118, '#fff354');
+    c.restore();
+    teamPose(c, 0, x, 0, 0.71);
+    c.save();
+    c.translate(x - 16, -354 - bob);
+    c.rotate(-0.13);
+    paint(c, 'M-34 -27L-16 -13 0 -36 16 -13 34 -27 26 4H-26Z', '#ffdf31', 4);
+    oval(c, 0, -9, 6, 7, '#ff3d78', 2);
+    c.restore();
+  } else if (t < combo.release) {
+    const lifted = t >= combo.lift;
+    const rise = clamp((t - combo.lift) / 0.18, 0, 1);
+    const scale = lifted ? 0.72 + 0.045 * rise : 0.67;
+    teamPose(c, lifted ? 2 : 1, x, 0, scale);
+    const pulse = 0.5 + 0.5 * Math.cos(t * 28);
+    const bx = x + (lifted ? 43 : 190) * scale,
+      by = (lifted ? 439 : 307) * scale;
+    oval(c, bx, -by, 24 + pulse * 10, 24 + pulse * 10, '#ff417644', 3, '#ffe15b');
+  } else if (elapsed < 0) {
+    teamPose(c, 3, x, 0, 0.69, Math.sin((t - combo.release) * 5) * 0.07);
+    const u = (t - combo.release) / (combo.start - combo.release);
+    const bx = x + 52 + (enemy - x - 152) * u;
+    const by = 307 * (1 - u) + 151 * target.scale * u + 4 * 78 * u * (1 - u);
+    const tilt = -0.09 + u * 0.58;
+    oval(c, bx, -3, 67 + 34 * u, 9, '#0d082977');
+    c.save();
+    c.translate(bx, -by);
+    c.rotate(tilt);
+    for (let i = -2; i <= 2; i++) {
+      strokeLine(c, -265 + 16 * i * i, 18 * i, -48, 18 * i, 7, i % 2 ? '#ff498e' : '#ffe869');
+    }
+    c.restore();
+    teamPose(c, 4, bx, by, 0.65, tilt);
+  } else if (elapsed < combo.rush) {
+    // She rolls away from the detaching heart bomb as Sharma dashes in.
+    const u = clamp(elapsed / 0.32, 0, 1);
+    const partnerX = enemy - 122 - 234 * u;
+    c.save();
+    c.globalAlpha = clamp((0.67 - elapsed) / 0.2, 0, 1);
+    oval(c, partnerX, -4, 108, 13, '#10082692');
+    teamPose(c, 5, partnerX, 64 * (1 - u) + 74 * Math.sin(Math.PI * u), 0.57, 0.5 * (1 - u));
+    c.restore();
+    if (elapsed < 0.48) drawHeartBlast(c, enemy, 155 * target.scale, elapsed / 0.48);
+    const stride = elapsed * 11;
+    pose(p, Math.floor(stride) % 3 === 1 ? 2 : 3, 0, -10 * Math.abs(Math.sin(stride)), 0, true);
+  } else {
+    // Lower the extended hand to meet a shorter opponent's chin.
+    const tilt = Math.max(0, (205 - 230 * target.scale) / 170);
+    if (recovery > 0.26) pose(p, 15);
+    else pose(p, 14, -203 * Math.sin(tilt), 0, tilt);
+    if (recovery === null) {
+      const u = clamp((elapsed - combo.rush) / 0.16, 0, 1);
+      const gx = x + 142 + u * 22,
+        gy = 206 + (230 * target.scale - 206) * u;
+      c.save();
+      c.translate(gx, -gy);
+      c.rotate(0.36);
+      oval(c, -8, -31, 9, 9, '#0000', 4, '#faf4c7');
+      paint(c, 'M-12 -18V-32H14L23 -6H14V-18Z', '#d6dddc', 4);
+      oval(c, 0, 1, 23, 26, '#95b133', 5);
+      for (let i = -1; i <= 1; i++) strokeLine(c, -17, i * 12, 17, i * 12, 3, '#304029');
+      strokeLine(c, -7, -22, -7, 23, 3, '#304029');
+      strokeLine(c, 7, -22, 7, 23, 3, '#304029');
+      c.scale(0.38, 0.38);
+      paint(c, heart, Math.sin(t * 40) > 0 ? '#ff2c69' : '#fff45c', 5);
+      c.restore();
+    } else if (recovery < 0.47)
+      drawHeartBlast(c, enemy, 0.45 * target.y + 209 * target.scale, recovery / 0.47);
+  }
 }
 // Raj's thrown hardback and the three animated books share the same binding.
 const bookColors = ['#2377ef', '#df384b', '#14a876'];
