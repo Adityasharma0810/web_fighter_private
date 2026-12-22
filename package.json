@@ -1,7 +1,7 @@
 {
   "name": "brawl-buds",
   "version": "1.0.0",
-  "description": "A local one-player rooftop fighting game with three fighters and three bot levels.",
+  "description": "A local one-player rooftop fighting game with four fighters and three bot levels.",
   "private": true,
   "scripts": {
     "start": "node tools/serve.cjs",

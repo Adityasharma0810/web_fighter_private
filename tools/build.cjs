@@ -21,7 +21,7 @@ let html = read('index.html').replace(
   () => '<style>' + css + '</style>',
 );
 html = html.replace(/<script defer src="([^"]+)"><\/script>/g, '');
-const scripts = ['fighters', 'battle', 'audio', 'render', 'game'].map((name) => {
+const scripts = ['fighters', 'battle', 'audio', 'specials', 'render', 'game'].map((name) => {
   let js = read(name + '.js');
   if (name === 'render') {
     js = js.replace(

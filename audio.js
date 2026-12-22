@@ -53,6 +53,31 @@ const sound = (() => {
   function play(id, n = 0) {
     if (!ctx || muted) return;
     switch (id) {
+      case 'ready':
+        [784, 1175, 1568].forEach((f, i) => tone(f, f, 0.32, 0.25, 'sine', i * 0.085));
+        break;
+      case 'superStart':
+        noise(3300, 0.4, 0.85, 0.25);
+        tone(125, 45, 0.7, 0.94, 'sine');
+        [220, 330, 440, 660].forEach((f, i) => tone(f / 2, f, 0.54, 0.23, 'sawtooth', i * 0.07));
+        break;
+      case 'launch':
+        tone(85, 830, 0.37, 0.68);
+        noise(1800, 0.42, 0.95, 0.09);
+        break;
+      case 'akshat':
+        tone(1950, 1040, 0.31, 0.45, 'sine');
+        noise(6400, 0.16, 0.9);
+        break;
+      case 'adwika':
+        noise(5400, 0.17, 1.35, 0.024);
+        tone(485, 95, 0.13, 0.22, 'sawtooth');
+        break;
+      case 'shantanu':
+        tone(220, 840, 0.13, 0.59);
+        tone(115, 44, 0.18, 0.7, 'sine');
+        noise(1500, 0.14, 0.87);
+        break;
       case 'pick':
         tone(310 + n * 65, 490 + n * 155, 0.13, 0.4);
         tone(115, 66, 0.09, 0.4);
@@ -69,6 +94,10 @@ const sound = (() => {
         break;
       case 'land':
         noise(600, 0.12, 0.46);
+        break;
+      case 'slam':
+        tone(135, 28, 0.48, 0.84, 'sine');
+        noise(910, 0.37, 0.9);
         break;
       case 'swing':
         noise(n ? 2200 : 1400, n ? 0.29 : 0.16, 0.56, n ? 0.115 : 0.045);

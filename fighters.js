@@ -4,11 +4,15 @@ const fighters = [
   {
     id: 'akshat',
     name: 'Akshat',
+    signatureIntro: true,
     title: 'The Charmer',
     icon: 'heart',
     color: '#ff529d',
     speed: 390,
     moves: ['Flirt Jab', 'Heartbreaker', 'Flying Kiss'],
+    superName: 'Sword Storm',
+    superTip:
+      'Fire a knockout volley from your belt. Hold block before the first hit to survive an incoming volley.',
     tactic: 'Blow a heart across the rooftop. Follow it in with a high kick.',
     intro: [
       'Game is game.',
@@ -29,6 +33,8 @@ const fighters = [
     color: '#c489ff',
     speed: 425,
     moves: ['Wild Slap', 'Pounce & Bite', 'Hair Snatch'],
+    superName: 'Feral Frenzy',
+    superTip: 'Leap up, grab their head and rake them with seven rapid scratches.',
     tactic: 'Pounce to close the gap. Grab their hair up close to break a block.',
     intro: ['Psspsspss me again. I dare you.', 'Run. I like the chase.', 'Grrrr… who woke me up?'],
     hit: ['HISSS!', 'Claws out!', 'I said I bite!'],
@@ -43,6 +49,8 @@ const fighters = [
     color: '#34f5d2',
     speed: 360,
     moves: ['Snack Attack', 'Gut Punch', 'Feast Kick'],
+    superName: 'Buffet Burst',
+    superTip: 'Stuff them with burgers until they burst in a shower of food.',
     tactic: 'Take a bite to heal, then launch a flying kick. The uppercut sends rivals airborne.',
     intro: [
       'Six damn burgers. That was breakfast.',
@@ -53,6 +61,23 @@ const fighters = [
     hit: ['Oh hell yeah!', 'Where’s my damn lunch?', 'Holy shit, that landed!'],
     special: ['Bite, kick, repeat!', 'Get the hell off my plate!', 'Extra damn cheese!'],
     win: ['Abs of steel. Stomach of a damn god.', 'Shit, I’m starving again.'],
+  },
+  {
+    id: 'saatvika',
+    name: 'Saatvika',
+    signatureIntro: true,
+    title: 'The Sumo',
+    icon: 'sumo',
+    color: '#ffb234',
+    speed: 325,
+    moves: ['Palm Thrust', 'Belly Bump', 'Sumo Splash'],
+    superName: 'Sumo Sling',
+    superTip: 'Stun them and launch yourself. Adjust with A/D and press U again, or drag back and release.',
+    tactic: 'Shove them back with Belly Bump, then jump on them with Sumo Splash. Aim before you leap.',
+    intro: ['I kill you!', 'You made me lose my page.', 'My ring. My rules.'],
+    hit: ['I kill you!', 'Out of my ring!', 'Feel that heavyweight power!'],
+    special: ['I will jump on you!'],
+    win: ['Back to my smut. Chapter 39!', 'I like my books spicy and my wins quick.'],
   },
 ];
 

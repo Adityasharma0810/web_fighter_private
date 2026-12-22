@@ -15,9 +15,32 @@ const anchors = {
   akshat: [5, 5, 0, -4, 26, 9, 68, 23, 8, 2, 0, 0, 9, 0, 11, 12],
   adwika: [5, 12, 0, 0, 23, 11, 29, 20, 4, 7, 0, 0, 14, 12, 26, 0],
   shantanu: [3, 9, 0, 4, 24, -7, 10, 21, 2, 11, 0, 0, 11, 5, 6, 0],
+  saatvika: [5, 7, 0, 0, 24, 4, 42, 8, 5, 2, 0, 0, 10, 9, 10, 0],
 };
+// The wide horizontal poses extend past the nominal quarter-sheet boundaries.
+// Each rectangle ends at the pose's foot or landing line.
+const sumoFrames = [
+  [0, 0, 310, 318],
+  [315, 0, 306, 318],
+  [640, 0, 268, 318],
+  [940, 0, 314, 318],
+  [0, 322, 310, 305],
+  [318, 337, 295, 290],
+  [630, 324, 271, 303],
+  [903, 348, 351, 184],
+  [0, 628, 310, 310],
+  [316, 628, 280, 275],
+  [600, 635, 296, 304],
+  [898, 824, 356, 116],
+  [0, 955, 310, 294],
+  [313, 942, 272, 307],
+  [586, 1084, 382, 165],
+  [970, 946, 284, 303],
+];
 function frameFor(m, p) {
   if (m.ended) {
+    if (p.down) return 11;
+    if (m.winner === p && m.other(p).down && m.ended < 0.23) return 14;
     if (m.winner === p) return m.ended > 0.38 ? 15 : 0;
     return m.ended > 0.32 ? 11 : 10;
   }
@@ -27,10 +50,16 @@ function frameFor(m, p) {
     if (p.grip === 'bite') return 0;
     return p.grabbed > 0.19 ? 0 : p.grabbed > 0.13 ? 12 : 11;
   }
+  if (p.down) return 11;
   if (p.stun) return 10;
   if (p.guard) return 8;
   if (p.attack) {
     const { t, type, spec } = p.attack;
+    if (spec.splash) {
+      if (t < spec.takeoff) return 12;
+      if (t < spec.wind) return p.attack.step < 0.46 ? 9 : 7;
+      return t < spec.wind + 0.23 ? 14 : 1;
+    }
     if (type === 0) return t < 0.062 ? 13 : t < 0.225 ? 4 : id === 'adwika' ? 1 : 0;
     if (type === 1)
       return t < 0.075 ? 13 : t < spec.wind - 0.03 ? 5 : t < spec.wind + 0.19 ? 6 : id === 'adwika' ? 12 : 1;
@@ -66,6 +95,7 @@ class Renderer {
     this.reset();
   }
   reset() {
+    this.rings = [];
     this.particles = [];
     this.notices = [];
     this.shake = 0;
@@ -90,6 +120,38 @@ class Renderer {
     this.notices.push({ text, x, y, color, t: 0.62 });
   }
   effect(m, type, p, data) {
+    if (type === 'superStart') {
+      this.notices = [];
+      this.burst(p.x, 115, p.fighter.color, 38, 920);
+    } else if (type === 'ready') {
+      if (!p.side) sound.play('ready');
+      this.burst(p.x, 92, '#ffe331', 13, 330);
+      return;
+    } else if (type === 'superHit') {
+      const final = data.recovery !== null;
+      const color = data.blocked ? '#73efff' : data.p.fighter.color;
+      const y = (data.id === 'adwika' || data.id === 'shantanu' ? 245 : 152) * p.scale;
+      this.burst(p.x, y, color, final ? 48 : 12, final ? 930 : 440);
+      this.shake = this.reduced ? 0 : final ? 22 : 6;
+      if (final) {
+        this.rings.push({ x: p.x, life: 0.38 });
+        const word = {
+          akshat: 'SLASH!',
+          adwika: 'SHRED!',
+          shantanu: 'POP!',
+          saatvika: data.damage === 110 ? 'BULLSEYE!' : 'CRASH!',
+        };
+        this.note(data.blocked ? 'BLOCK!' : word[data.id], p.x, 336, color);
+      }
+      sound.play(data.blocked ? 'guard' : final ? 'slam' : data.id);
+      return;
+    } else if (type === 'miss') {
+      this.note('MISS!', p.x, 248, '#fff');
+      this.rings.push({ x: p.x, life: 0.38 });
+      this.shake = 8;
+      sound.play('slam');
+      return;
+    }
     if (type === 'finish') {
       this.notices = [];
       this.shake = 18;
@@ -100,24 +162,28 @@ class Renderer {
       const hitter = m.other(p),
         color = data.blocked ? '#76eaff' : hitter.fighter.color;
       const x = p.x + p.dir * 56 * p.scale,
-        y = p.y + Math.min(212 * hitter.scale + attackLift(m, hitter), 265 * p.scale);
+        y = data.spec.splash ? 54 : p.y + Math.min(212 * hitter.scale + attackLift(m, hitter), 265 * p.scale);
       this.burst(x, y, color, data.kind ? 30 : 17);
-      this.shake = data.blocked ? 3 : data.kind ? 14 : 7;
+      this.shake = data.blocked ? 3 : data.spec.splash ? 22 : data.kind ? 14 : 7;
       const label = data.blocked
         ? 'BLOCK!'
-        : data.spec.grab
-          ? 'YANK!'
-          : data.spec.bite
-            ? 'CHOMP!'
-            : data.spec.ranged
-              ? 'MWAH!'
-              : data.spec.feast
-                ? 'WHAM!'
-                : data.kind === 1
-                  ? 'POW!'
-                  : hitter.fighter.id === 'adwika'
-                    ? 'SLAP!'
-                    : 'BAM!';
+        : data.spec.splash
+          ? 'SLAM!'
+          : data.spec.bump
+            ? 'BOUNCE!'
+            : data.spec.grab
+              ? 'YANK!'
+              : data.spec.bite
+                ? 'CHOMP!'
+                : data.spec.ranged
+                  ? 'MWAH!'
+                  : data.spec.feast
+                    ? 'WHAM!'
+                    : data.kind === 1
+                      ? 'POW!'
+                      : hitter.fighter.id === 'adwika'
+                        ? 'SLAP!'
+                        : 'BAM!';
       this.note(
         label,
         x - p.dir * 78,
@@ -127,7 +193,11 @@ class Renderer {
       sound.play(data.blocked ? 'guard' : 'impact', data.kind);
       return;
     }
-    if (type === 'release') {
+    if (type === 'slam') {
+      this.rings.push({ x: p.x, life: 0.38 });
+      this.burst(p.x, 12, '#ff9823', 40, 830);
+      this.shake = 18;
+    } else if (type === 'release') {
       this.burst(p.x, 130, '#ffc822');
       this.shake = 8;
       sound.play('impact', 1);
@@ -144,10 +214,15 @@ class Renderer {
   sprite(p, index, offset = 0) {
     const c = this.ctx,
       sheet = sheets[p.fighter.id];
+    const dx = anchors[p.fighter.id][index] + offset;
+    if (p.fighter.id === 'saatvika') {
+      const [sx, sy, w, h] = sumoFrames[index];
+      c.drawImage(sheet, sx, sy, w, h, dx - w / 2, -h, w, h);
+      return;
+    }
     const cell = sheet.naturalWidth / 4;
     const x = Math.round((index % 4) * cell);
     const y = Math.round(Math.floor(index / 4) * cell);
-    const dx = anchors[p.fighter.id][index] + offset;
     c.drawImage(sheet, x + 1, y + 1, Math.floor(cell) - 2, Math.floor(cell) - 2, -156 + dx, -310, 312, 312);
   }
   fighter(m, p) {
@@ -157,13 +232,14 @@ class Renderer {
     const a = p.attack;
     if (!a && !p.guard && !p.stun && !p.move && !m.ended) height += 2 + 2 * Math.sin(5 * m.age + p.side);
     if (frame === 3) height += 8 * p.scale;
-    if (frame === 9) height -= 18 * p.scale;
+    if (frame === 9 && p.fighter.id !== 'saatvika') height -= 18 * p.scale;
+    if (frame === 14 && p.fighter.id === 'saatvika' && m.other(p).down) height += 48 * m.other(p).scale;
     c.save();
     c.translate(p.x, -height);
     const pulled = p.grabbed > 0 && frame === 11 && !m.ended;
     c.scale((pulled ? -p.dir : p.dir) * p.scale, p.scale);
     if (pulled) c.translate(24, -22);
-    if (a && (frame === 6 || (a.spec.feast && frame === 7))) {
+    if (a && (frame === 6 || ((a.spec.feast || a.spec.splash) && frame === 7))) {
       c.save();
       c.globalAlpha = 0.16;
       this.sprite(p, frame, -55);
@@ -205,6 +281,7 @@ class Renderer {
       a.t >= a.spec.wind - 0.04 &&
       a.t < a.spec.wind + 0.13 &&
       !a.spec.ranged &&
+      !a.spec.splash &&
       !a.spec.grab &&
       !a.spec.bite
     ) {
@@ -258,8 +335,13 @@ class Renderer {
     }
     const w = Math.max(...lines.map((s) => c.measureText(s).width)) + pad * 2;
     const h = (1.28 * lines.length + 1) * size;
+    // Keep the speech balloon alongside the leap so it clears her face and the timer.
+    const beside = p.attack?.spec.splash && width > this.canvas.clientHeight;
+    const shift = beside ? (w / 2 + 122 * scale) * clamp(p.y / 90, 0, 1) : 0;
+    let desired = x - w / 2 - p.dir * shift;
+    if (beside && (desired < 7 || desired + w > width - 7)) desired = x - w / 2 + p.dir * shift;
     const left = clamp(
-      x - w / 2,
+      desired,
       paired && p.side === 1 ? width / 2 + 4 : 7,
       paired && !p.side ? width / 2 - w - 4 : width - w - 7,
     );
@@ -298,11 +380,13 @@ class Renderer {
     const [a, b] = m.people;
     const t = m.age,
       smooth = 1 - Math.exp(-dt * 6);
-    this.camera += ((a.x + b.x) / 2 - this.camera) * smooth;
-    this.span += (Math.max(920, b.x - a.x + 500) - this.span) * smooth;
+    const move = m.superMove;
+    const wide = move && (move.id === 'saatvika' || move.id === 'akshat');
+    this.camera += ((wide ? 720 : (a.x + b.x) / 2) - this.camera) * smooth;
+    this.span += ((wide ? 1440 : Math.max(920, b.x - a.x + 500)) - this.span) * smooth;
     const floor = h * (w / h < 1.15 ? 0.83 : 0.846);
-    const scale = Math.min(h / 757, w / Math.max(this.span, b.x - a.x + 342));
-    const centerX = clamp(this.camera, b.x + 145 - w / (2 * scale), a.x - 145 + w / (2 * scale));
+    const scale = (this.scale = Math.min(h / 757, w / Math.max(this.span, b.x - a.x + 342)));
+    const centerX = wide ? 720 : clamp(this.camera, b.x + 145 - w / (2 * scale), a.x - 145 + w / (2 * scale));
     const offset = w / 2 - centerX * scale;
     this.shake = Math.max(0, this.shake - dt * 65);
     const shake = this.reduced ? 0 : this.shake * scale;
@@ -319,6 +403,7 @@ class Renderer {
     shade.addColorStop(1, '#0b061cd9');
     c.fillStyle = shade;
     c.fillRect(-15, -15, w + 30, h + 30);
+    if (move) drawSuperBackdrop(c, move, w, h, this.reduced);
     c.save();
     c.translate(offset, floor);
     c.scale(scale, scale);
@@ -328,7 +413,9 @@ class Renderer {
       c.ellipse(p.x, 0, (130 - p.y / 4) * p.scale, 17 * p.scale, 0, 0, Math.PI * 2);
       c.fill();
     }
-    if (a.attack) {
+    if (move) {
+      drawSpecial(this, move);
+    } else if (a.attack) {
       this.fighter(m, b);
       this.fighter(m, a);
     } else {
@@ -336,6 +423,26 @@ class Renderer {
       this.fighter(m, b);
     }
     m.shots.forEach((s) => this.projectile(s, t));
+    this.rings = this.rings.filter((ring) => ring.life > 0);
+    for (const ring of this.rings) {
+      const fade = ring.life / 0.38;
+      const radius = 95 + 240 * (1 - fade);
+      c.save();
+      c.translate(ring.x, -8);
+      c.globalAlpha = fade;
+      c.lineWidth = 3 + 8 * fade;
+      for (const [factor, color] of [
+        [1, '#ff8126'],
+        [0.83, '#fff3b7'],
+      ]) {
+        c.strokeStyle = color;
+        c.beginPath();
+        c.ellipse(0, 0, radius * factor, radius * factor * 0.14, 0, 0, Math.PI * 2);
+        c.stroke();
+      }
+      c.restore();
+      ring.life -= dt;
+    }
     this.particles = this.particles.filter((v) => v.t > 0 && v.y >= -14);
     for (const v of this.particles) {
       c.strokeStyle = v.color;
@@ -369,24 +476,28 @@ class Renderer {
       n.t -= dt;
     }
     c.restore();
-    for (const p of m.people) {
-      const x = offset + p.x * scale;
-      const talkY = Math.max(h * 0.3, floor - (310 * p.scale + 35 + p.y + attackLift(m, p)) * scale);
-      if (p.saying > 0 && (!m.ended || m.ended > 0.75))
-        this.speech(p, x, talkY, w, scale, m.other(p).saying > 0);
-      else if (!m.ended && !p.stun && !p.attack && m.other(p).saying <= 0) {
-        c.fillStyle = p.side ? '#ff6390' : '#ffe331';
-        c.strokeStyle = '#130c22';
-        c.lineWidth = 2;
-        c.beginPath();
-        c.moveTo(x - 9, talkY - 4);
-        c.lineTo(x + 9, talkY - 4);
-        c.lineTo(x, talkY + 6);
-        c.closePath();
-        c.fill();
-        c.stroke();
+    if (!move)
+      for (const p of m.people) {
+        const x = offset + p.x * scale;
+        const talkY = Math.max(
+          h * (p.attack?.spec.splash ? 0.36 : 0.3),
+          floor - (310 * p.scale + 35 + p.y + attackLift(m, p)) * scale,
+        );
+        if (p.saying > 0 && (!m.ended || m.ended > 0.75))
+          this.speech(p, x, talkY, w, scale, m.other(p).saying > 0);
+        else if (!m.ended && !p.stun && !p.attack && m.other(p).saying <= 0) {
+          c.fillStyle = p.side ? '#ff6390' : '#ffe331';
+          c.strokeStyle = '#130c22';
+          c.lineWidth = 2;
+          c.beginPath();
+          c.moveTo(x - 9, talkY - 4);
+          c.lineTo(x + 9, talkY - 4);
+          c.lineTo(x, talkY + 6);
+          c.closePath();
+          c.fill();
+          c.stroke();
+        }
       }
-    }
     c.restore();
   }
 }

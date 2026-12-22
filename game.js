@@ -3,7 +3,7 @@ const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
 const icon = (id) => '<svg aria-hidden="true"><use href="#' + id + '"/></svg>';
 const levels = ['Easy', 'Normal', 'Hard'];
-let akshatIntroduced = false;
+const introduced = new Set();
 let player = 0,
   opponent = -1,
   level = 1;
@@ -50,6 +50,7 @@ fighters.forEach((f, i) => {
     '</span></span>';
   btn.onclick = () => choose(i);
   roster.append(btn);
+  $('.dots').append(document.createElement('i'));
 });
 
 function choose(index, play = true) {
@@ -58,7 +59,9 @@ function choose(index, play = true) {
   $$('.card').forEach((el, i) => {
     el.setAttribute('aria-pressed', i === player);
     el.classList.toggle('bot', i === opponent);
-    el.style.setProperty('--slot', ((i - player + 4) % 3) - 1);
+    const slot = mapIndex(i - player + 1) - 1;
+    el.style.setProperty('--slot', slot);
+    el.classList.toggle('offscreen', Math.abs(slot) > 1);
     el.querySelector('.flag').innerHTML = i === opponent ? icon('bot') + 'BOT' : icon('pad') + 'P1';
     $$('.dots i')[i].classList.toggle('active', i === player);
   });
@@ -88,8 +91,9 @@ $$('.stepper').forEach((group) =>
       const d = i === 0 ? -1 : 1;
       if (group.id === 'level') level = (level + 3 + d) % 3;
       else {
+        const choices = fighters.length + 1; // -1 is Random.
         do {
-          opponent = ((opponent + 5 + d) % 4) - 1;
+          opponent = ((opponent + 1 + d + choices) % choices) - 1;
         } while (opponent === player);
       }
       choose(player);
@@ -117,6 +121,7 @@ const keybinds = {
   KeyJ: 'light',
   KeyK: 'heavy',
   KeyL: 'special',
+  KeyU: 'super',
 };
 const gameButtons = { jump: 'W', guard: 'S', light: 'J', heavy: 'K', special: 'L' };
 const keycap = (key) => '<kbd>' + key + '</kbd>';
@@ -124,7 +129,7 @@ const capital = (word) => word[0].toUpperCase() + word.substring(1);
 function press(source, action) {
   if (!match || paused || panel) return;
   held.set(source, action);
-  if (action === 'jump' || actions.includes(action)) match.input(action);
+  if (action === 'jump' || action === 'super' || actions.includes(action)) match.input(action);
   $('[data-action="' + action + '"]').classList.add('held');
 }
 function release(source) {
@@ -135,6 +140,7 @@ function release(source) {
 }
 function clearInput() {
   held.clear();
+  slingDrag = null;
   $$('#touch button').forEach((el) => el.classList.remove('held'));
   if (match) match.queue = [];
 }
@@ -191,7 +197,9 @@ function openPanel(kind) {
         ['S', 'Block'],
         ['J', 'Light'],
         ['K', 'Heavy'],
-        ['L', 'Special'],
+        ['L', 'Skill'],
+        ['U', 'Special'],
+        ['Esc', 'Pause'],
       ]
         .map(
           (keys) =>
@@ -202,20 +210,26 @@ function openPanel(kind) {
             '</div></div>',
         )
         .join('') +
-      '</div><p class="explain">The arrow keys also move, jump and block. Hold to block. Press Esc to pause.</p>' +
+      '</div><p class="explain">Arrows also move, jump and block. Skills recharge in ' +
+      recharge +
+      's. Special builds over time and when you deal or take damage. Use it at 100%.</p>' +
       '<div class="move-list" style="--tint:' +
       f.color +
       '"><h3>' +
       icon(f.icon) +
       f.name +
       '</h3>' +
-      f.moves.map((move, i) => '<span>' + keycap(['J', 'K', 'L'][i]) + move + '</span>').join('') +
+      [...f.moves, f.superName]
+        .map((move, i) => '<span>' + keycap(['J', 'K', 'L', 'U'][i]) + move + '</span>')
+        .join('') +
       '<p>' +
       f.tactic +
+      '</p><p><b>' +
+      f.superName +
+      '</b> · ' +
+      f.superTip +
       '</p></div>' +
-      '<p class="explain">Win by knockout or have the most health after 60 seconds. Specials recharge in ' +
-      recharge +
-      ' seconds.</p>' +
+      '<p class="explain">Win by knockout or have the most health after 60 seconds.</p>' +
       button('back', match ? 'Back' : 'Got it', true);
   } else if (kind === 'pause') {
     html =
@@ -321,6 +335,28 @@ $$('#touch button').forEach((btn) => {
   btn.onpointerup = btn.onlostpointercapture = btn.onpointercancel = (e) => release(e.pointerId);
   btn.oncontextmenu = (e) => e.preventDefault();
 });
+let slingDrag = null;
+const stage = $('#stage');
+stage.onpointerdown = (e) => {
+  const move = match?.superMove;
+  if (!move?.aiming || paused || slingDrag) return;
+  stage.setPointerCapture(e.pointerId);
+  slingDrag = { move, id: e.pointerId, x: e.clientX, landing: move.landing };
+};
+stage.onpointermove = (e) => {
+  if (slingDrag?.id !== e.pointerId || slingDrag.move !== match?.superMove || paused) return;
+  const pull = (slingDrag.x - e.clientX) / renderer.scale;
+  slingDrag.move.aim(slingDrag.landing + pull * 1.6);
+};
+stage.onpointerup = (e) => {
+  if (slingDrag?.id !== e.pointerId) return;
+  stage.onpointermove(e);
+  if (slingDrag.move === match?.superMove && !paused) match.input('super');
+  slingDrag = null;
+};
+stage.onlostpointercapture = stage.onpointercancel = (e) => {
+  if (slingDrag?.id === e.pointerId) slingDrag = null;
+};
 function focusLost() {
   clearInput();
   if (match && !panel && !match.ended) openPanel('pause');
@@ -341,9 +377,9 @@ function buildHud() {
       (i ? 'BOT' : 'P1') +
       '</b>' +
       f.name +
-      '</div>' +
-      '<div class="life"><i></i><b></b><span>100</span></div>' +
-      '<div class="meter"><b></b></div><div class="power"></div><div class="combo"></div></div>';
+      '<span class="skill"></span></div>' +
+      '<div class="life"><i></i><b></b><span></span></div>' +
+      '<div class="meter"><b></b><span class="power"></span></div><div class="combo"></div></div>';
   });
   $('#tips').innerHTML =
     '<span>' +
@@ -359,27 +395,57 @@ function buildHud() {
           (i < 2 ? capital(action) : fighters[player].moves[i - 2]) +
           '</span>',
       )
-      .join('');
+      .join('') +
+    '<span class="super-tip">' +
+    keycap('U') +
+    ' ' +
+    fighters[player].superName +
+    '</span>';
 }
 function updateHud() {
   const putText = (el, s) => {
     if (el.textContent !== s) el.textContent = s;
   };
   putText($('#time'), String(Math.ceil(match.time)));
+  const move = match.superMove;
+  const banner = $('#cinematic');
+  banner.hidden = !move;
+  if (move) {
+    banner.style.setProperty('--tint', move.p.fighter.color);
+    putText(banner.querySelector('strong'), move.p.fighter.superName);
+    let hint = '';
+    if (move.aiming) {
+      const aim = move.damage === 110 ? 'Bullseye' : move.damage ? 'On target' : 'Off target';
+      const keys = matchMedia('(pointer: coarse)').matches ? 'arrows + Launch' : 'A/D + U';
+      hint = aim + ' · ' + Math.ceil(move.aimTime) + 's · Drag & release or ' + keys;
+    } else if (move.id === 'akshat' && move.p.side && !move.hits)
+      hint = move.target.guard ? 'Guard up! Keep holding' : 'Hold block now to survive!';
+    putText(banner.querySelector('span'), hint);
+  }
+  stage.classList.toggle('aiming', !!move?.aiming);
   $$('.health').forEach((box, i) => {
     const p = match.people[i];
-    box.querySelector('.life i').style.transform = portion(p.recent / 100);
-    box.querySelector('.life b').style.transform = portion(p.hp / 100);
-    box.querySelector('.meter b').style.transform = portion(1 - p.cooldown / recharge);
+    const ready = p.charge === 100;
+    box.querySelector('.life i').style.transform = portion(p.recent / maxHealth);
+    box.querySelector('.life b').style.transform = portion(p.hp / maxHealth);
+    box.querySelector('.meter b').style.transform = portion(p.charge / 100);
     putText(box.querySelector('.life span'), String(p.hp));
-    box.classList.toggle('low', p.hp < 25);
-    box.classList.toggle('ready', p.cooldown === 0);
+    box.classList.toggle('low', p.hp < maxHealth / 4);
+    box.classList.toggle('ready', ready);
     putText(
-      box.querySelector('.power'),
-      p.cooldown ? 'Special · ' + Math.ceil(p.cooldown) + 's' : 'Special ready',
+      box.querySelector('.skill'),
+      p.cooldown ? 'Skill · ' + Math.ceil(p.cooldown) + 's' : 'Skill ready',
     );
+    putText(box.querySelector('.power'), ready ? 'Special ready' : 'Special · ' + Math.floor(p.charge) + '%');
     putText(box.querySelector('.combo'), p.chain > 1 && p.chainTime > 0 ? p.chain + ' HIT!' : '');
-    if (!i) $('[data-action="special"]').classList.toggle('ready', !p.cooldown);
+    if (!i) {
+      $('[data-action="special"]').classList.toggle('ready', !p.cooldown);
+      const button = $('[data-action="super"]');
+      const active = (ready && !move) || !!move?.aiming;
+      button.classList.toggle('ready', active);
+      putText(button, move?.aiming ? 'Launch' : 'Special');
+      $('.super-tip').classList.toggle('ready', active);
+    }
   });
   const text = match.ended
     ? match.ended > 0.84
@@ -419,7 +485,7 @@ async function start(rival = opponent) {
   loading = true;
   const fightButton = $('#fight');
   fightButton.disabled = true;
-  if (rival < 0) rival = mapIndex(player + 1 + rnd(2));
+  if (rival < 0) rival = mapIndex(player + 1 + rnd(fighters.length - 1));
   try {
     await Promise.all([rooftop, ...Object.values(sheets)].map((img) => img.decode()));
   } catch {
@@ -434,10 +500,11 @@ async function start(rival = opponent) {
   clearInput();
   lastMatch = rival;
   match = new Battle(fighters[player], fighters[rival], level, (...args) => renderer.effect(match, ...args));
-  const akshat = match.people.find((p) => p.fighter.id === 'akshat');
-  if (akshat && !akshatIntroduced) {
-    akshat.say = akshat.fighter.intro[0];
-    akshatIntroduced = true;
+  for (const p of match.people) {
+    if (p.fighter.signatureIntro && !introduced.has(p.fighter.id)) {
+      p.say = p.fighter.intro[0];
+      introduced.add(p.fighter.id);
+    }
   }
   $('#select').hidden = true;
   $('#arena').hidden = false;

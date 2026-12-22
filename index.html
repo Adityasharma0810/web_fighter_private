@@ -10,6 +10,7 @@
     <script defer src="fighters.js"></script>
     <script defer src="battle.js"></script>
     <script defer src="audio.js"></script>
+    <script defer src="specials.js"></script>
     <script defer src="render.js"></script>
     <script defer src="game.js"></script>
   </head>
@@ -63,6 +64,14 @@
           d="M1 10C1 0 23 0 23 10Zm4-3v1h2V7Zm6-2v1h2V5Zm6 2v1h2V7ZM.6 13.6Q.6 12 2 12h20q3 1.5 0 3H2q-1.4 0-1.4-1.4ZM1 17h22q0 4-4 4H5q-4 0-4-4Z"
         />
       </symbol>
+      <symbol id="sumo" viewBox="0 0 24 24">
+        <path
+          fill="currentColor"
+          stroke="none"
+          fill-rule="evenodd"
+          d="M7 9a6 6 0 1 1 10 0h2l4 11q0 2-2 2H3q-2 0-2-2L5 9Zm5 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"
+        />
+      </symbol>
       <symbol id="bolt" viewBox="0 0 24 24">
         <path d="M14 2 3 14h8l-1 8 11-13h-8Z" fill="currentColor" stroke="none" />
       </symbol>
@@ -96,7 +105,7 @@
             ><i></i>
           </h1>
           <div id="roster" role="group" aria-label="Choose your fighter"></div>
-          <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+          <div class="dots" aria-hidden="true"></div>
           <div class="options">
             <div class="stepper" id="rival">
               <button aria-label="Previous opponent">
@@ -145,6 +154,7 @@
           <svg><use href="#pause-icon" /></svg>
         </button>
         <div id="announce" role="status"></div>
+        <div id="cinematic" hidden><strong></strong><span></span></div>
         <div id="tips"></div>
         <div id="touch">
           <div class="dpad">
@@ -158,9 +168,10 @@
               <svg><use href="#right" /></svg>
             </button>
           </div>
+          <button data-action="super">Special</button>
           <div class="attacks">
             <button data-action="guard">Block</button><button data-action="light">Light</button>
-            <button data-action="heavy">Heavy</button><button data-action="special">Special</button>
+            <button data-action="heavy">Heavy</button><button data-action="special">Skill</button>
           </div>
         </div>
       </section>

@@ -280,6 +280,7 @@ h1 i:last-child {
 }
 #roster {
   display: flex;
+  font-size: min(1em, 0.625vw);
   align-items: center;
   justify-content: center;
   gap: 2.2em;
@@ -290,7 +291,7 @@ h1 i:last-child {
 .card {
   --edge: 3px;
   position: relative;
-  width: 36.5em;
+  width: 34em;
   height: 49.5em;
   flex-shrink: 0;
   font-size: inherit;
@@ -642,33 +643,65 @@ footer kbd:last-of-type {
   margin-left: 0.46em;
 }
 .meter {
-  height: 1.6em;
+  height: 2.95em;
   margin-top: 0.7em;
-  width: 55%;
-  background: #211737;
+  width: 83%;
+  background: #231a3b;
+  display: grid;
+  place-items: center;
 }
 .meter b {
-  background: var(--tint);
+  background: linear-gradient(#fff9, transparent 50%, #0003), var(--tint);
+}
+.meter::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: repeating-linear-gradient(
+    to right,
+    transparent 0 calc(10% - 2px),
+    #0f0a2680 calc(10% - 2px) 10%
+  );
 }
 .power {
-  color: #f5eefe;
-  position: absolute;
-  top: 100%;
-  margin-top: 0.37em;
-  letter-spacing: 0.09em;
-  font-size: 1.62em;
+  z-index: 2;
+  font:
+    400 max(10px, 1.95em)/1 Condensed,
+    sans-serif;
+  color: #fff;
+  letter-spacing: 0.07em;
+  -webkit-text-stroke: 0.2em #120720;
+  paint-order: stroke fill;
   text-transform: uppercase;
 }
-.ready .power {
-  color: var(--tint);
+@media (pointer: fine) and (min-width: 761px) {
+  .health:first-child .power::before {
+    content: '[U] ';
+  }
 }
-.ready .meter b {
-  box-shadow: 0 0 1em var(--tint);
+.skill {
+  color: var(--tint);
+  margin-left: auto;
+  font:
+    400 max(9px, 0.53em) Condensed,
+    sans-serif;
+}
+.rhs .skill {
+  margin: 0 auto 0 0;
+}
+.ready .meter {
+  outline-color: white;
+  box-shadow: 0 0 1.65em var(--tint);
+}
+.super-tip.ready kbd {
+  color: var(--ink);
+  background: var(--gold);
 }
 .combo {
   position: absolute;
   left: 0;
-  top: 151%;
+  top: 119%;
   font:
     400 4.7em Brush,
     sans-serif;
@@ -692,7 +725,6 @@ footer kbd:last-of-type {
 .rhs .meter {
   margin-left: auto;
 }
-.rhs .power,
 .rhs .combo {
   left: auto;
   right: 0;
@@ -732,13 +764,60 @@ footer kbd:last-of-type {
   width: 96%;
   display: flex;
   justify-content: center;
-  gap: 2em;
-  font: 700 clamp(11px, 1.86vw, 2.05svh) var(--label);
+  gap: 1.55em;
+  font: 700 clamp(11px, 1.42vw, 2.05svh) var(--label);
   text-shadow: 1px 1px #080417;
   align-items: center;
 }
 #tips kbd {
   margin-right: 0.14em;
+}
+#cinematic {
+  position: absolute;
+  pointer-events: none;
+  left: 50%;
+  top: 25%;
+  transform: translateX(-50%);
+  text-align: center;
+  white-space: nowrap;
+  font-size: var(--a);
+}
+#cinematic strong {
+  display: inline-block;
+  padding: 0.14em 1.15em 0.19em;
+  font:
+    400 5.25em/1.08 Brush,
+    sans-serif;
+  text-transform: uppercase;
+  color: white;
+  text-shadow: 0.06em 0.06em #1c0a28;
+  background: linear-gradient(
+    110deg,
+    transparent 3%,
+    var(--tint) 3% 7%,
+    transparent 7% 9%,
+    #170b2af5 9% 91%,
+    transparent 91% 93%,
+    var(--tint) 93% 97%,
+    transparent 97%
+  );
+  border-bottom: 0.085em solid var(--tint);
+  transform: rotate(-2deg);
+}
+#cinematic span:not(:empty) {
+  display: block;
+  margin-top: 0.65em;
+  padding: 0.28em 0.95em;
+  color: var(--gold);
+  background: #130923f5;
+  border-radius: 2em;
+  font: 800 max(12px, 2.24em) var(--label);
+}
+#stage.aiming {
+  cursor: grab;
+}
+#stage.aiming:active {
+  cursor: grabbing;
 }
 #announce {
   position: absolute;
@@ -789,6 +868,18 @@ footer kbd:last-of-type {
   color: #141322;
   background: var(--gold);
   border-color: #fff9b4;
+}
+#touch button[data-action='super'] {
+  border-color: var(--gold);
+  color: var(--gold);
+  font-size: calc(var(--diam) * 0.217);
+}
+#touch button[data-action='super'].ready {
+  color: white;
+  background: linear-gradient(#ff7041, #e01864);
+  box-shadow:
+    0 0 1em #ffb525a6,
+    inset 0 -0.25em #8b1046;
 }
 #touch svg {
   width: 2em;
@@ -958,6 +1049,16 @@ dialog::backdrop {
   }
 }
 @media (min-aspect-ratio: 9/10) and (max-height: 610px) {
+  #cinematic {
+    top: max(25%, calc(18.5% + 36px));
+  }
+  #cinematic span:not(:empty) {
+    font-size: max(10px, 2.5em);
+    margin-top: 0.4em;
+  }
+  .meter {
+    height: max(14px, 3em);
+  }
   header {
     padding: 1.9svh 2.4vw;
   }
@@ -1036,6 +1137,7 @@ dialog::backdrop {
   }
   #roster {
     position: relative;
+    font-size: inherit;
     width: 100vw;
     height: 53em;
   }
@@ -1052,6 +1154,10 @@ dialog::backdrop {
   .card[aria-pressed='true'] {
     transform: skewX(-6deg) scale(1.025);
     filter: none;
+  }
+  .card.offscreen {
+    visibility: hidden;
+    transition: none;
   }
   .dots {
     display: flex;
@@ -1118,22 +1224,36 @@ dialog::backdrop {
     font-size: 4.2em;
   }
   .meter {
-    height: 2.35em;
-    width: 79%;
+    height: 3.7em;
+    width: 100%;
   }
   .life {
     height: 5em;
   }
-  .power {
-    font-size: max(9px, 2.25em);
+  .skill {
+    position: absolute;
+    top: 6.4em;
+    left: 0;
+    font-size: 0.64em;
+  }
+  .rhs .skill {
+    left: auto;
+    right: 0;
+  }
+  .combo {
+    top: 154%;
+  }
+  #cinematic {
+    top: max(20%, calc(4% + 15vw + 36px));
+    font-size: 1.15vw;
   }
   #pause {
     top: calc(4% + 15vw);
   }
   #touch {
-    --diam: min(17vw, 10.8svh, 100px);
+    --diam: min(15.6vw, 10.8svh, 100px);
     bottom: 4%;
-    padding: 0 6%;
+    padding: 0 5%;
   }
   #announce {
     top: 29%;

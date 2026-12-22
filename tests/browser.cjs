@@ -21,7 +21,15 @@ const options = process.env.CHROME_PATH ? { executablePath: process.env.CHROME_P
       const hit = (selector) => (touch ? page.tap(selector) : page.click(selector));
       await page.goto(pathToFileURL(resolve(file)).href);
       await page.evaluate(() => document.fonts.ready);
-      assert.equal(await page.locator('.card').count(), 3);
+      assert.equal(await page.locator('.card').count(), 4);
+      assert.equal(await page.locator('.dots i').count(), 4);
+      await hit('#rival button:first-child');
+      assert.equal(await page.evaluate(() => fighters[opponent].name), 'Saatvika');
+      await hit('#rival button:last-child');
+      await page.keyboard.press('ArrowLeft');
+      assert.equal(await page.evaluate(() => fighters[player].name), 'Saatvika');
+      await page.keyboard.press('ArrowRight');
+      await page.waitForTimeout(320);
       assert.ok(await page.evaluate(() => [...document.images].every((img) => img.naturalWidth > 0)));
       await hit('nav .audio');
       assert.ok(await page.evaluate(() => sound.muted));
@@ -72,11 +80,81 @@ const options = process.env.CHROME_PATH ? { executablePath: process.env.CHROME_P
       assert.equal(await page.evaluate(() => match.winner.side), 0);
       await hit('[data-go="retry"]');
       await page.waitForFunction(() => match && match.intro > 0 && !paused);
-      assert.ok(await page.evaluate(() => match.people.every((p) => p.hp === 100)));
+      assert.ok(await page.evaluate(() => match.people.every((p) => p.hp === maxHealth && p.charge === 0)));
       await hit('#pause');
       await hit('[data-go="exit"]');
       await page.waitForSelector('#select');
       assert.equal(await page.evaluate(() => match), null);
+      if (touch) {
+        // From Adwika, tap the neighboring cards twice to reach Saatvika.
+        for (let i = 0; i < 2; i++) {
+          await page.waitForTimeout(340);
+          await page.touchscreen.tap(372, 368);
+        }
+      } else await hit('[data-id="saatvika"]');
+      await hit('#fight');
+      await page.waitForSelector('#arena');
+      assert.equal(await page.evaluate(() => match.people[0].say), 'I kill you!');
+      // Give the special a stationary target in range so a random counter can't cancel it.
+      await page.evaluate(() => {
+        match.bot.next = 3;
+        match.people[1].x = match.people[0].x + 405;
+      });
+      await page.waitForFunction(() => match.intro === 0);
+      if (touch) await hit('[data-action="special"]');
+      else await page.keyboard.press('l');
+      await page.waitForFunction(() => match.people[0].y > 160);
+      assert.equal(await page.evaluate(() => match.people[0].say), 'I will jump on you!');
+      await page.waitForFunction(() => match.people[0].y === 0 && renderer.rings.length > 0);
+      assert.equal(await page.evaluate(() => match.people[1].hp), 175);
+      await page.waitForFunction(() => !match.people[0].attack);
+      await page.evaluate(() => {
+        match.bot.next = 8;
+        match.people[0].charge = 100;
+      });
+      const special = () => (touch ? hit('[data-action="super"]') : page.keyboard.press('u'));
+      await page.waitForSelector('.health.ready');
+      await special();
+      await page.waitForFunction(() => match.superMove?.aiming);
+      assert.equal(await page.innerText('#cinematic strong'), 'SUMO SLING');
+      const frozenTime = await page.evaluate(() => match.time);
+      await hit('#pause');
+      const remaining = await page.evaluate(() => match.superMove.aimTime);
+      await page.waitForTimeout(140);
+      assert.equal(await page.evaluate(() => match.superMove.aimTime), remaining);
+      await hit('[data-go="resume"]');
+      if (touch) {
+        assert.equal(await page.innerText('[data-action="super"]'), 'LAUNCH');
+        await hit('[data-action="right"]');
+        await special();
+      } else {
+        await page.keyboard.down('d');
+        await page.waitForFunction(() => match.superMove?.damage === 110);
+        await page.keyboard.up('d');
+        await special();
+      }
+      await page.waitForFunction(() => match.superMove?.flight > 0);
+      assert.equal(await page.evaluate(() => match.time), frozenTime);
+      await page.waitForFunction(() => !match.superMove);
+      assert.ok(
+        await page.evaluate(() => match.people[0].charge < 1 && [65, 95].includes(match.people[1].hp)),
+      );
+      // Exercise the rest of the cinematics with the same keyboard and touch bindings.
+      for (const index of [1, 2, 0]) {
+        await page.evaluate(async (index) => {
+          choose(index, false);
+          await start(3);
+          match.intro = 0;
+          match.people[0].charge = 100;
+          match.bot.next = 6;
+        }, index);
+        await special();
+        await page.waitForFunction(() => match.superMove?.hits > 0);
+        await page.waitForFunction(() => !match.superMove);
+        const hp = await page.evaluate(() => match.people[1].hp);
+        if (index === 0) assert.ok(hp === 0 || hp === 176);
+        else assert.equal(hp, index === 1 ? 110 : 105);
+      }
       console.log('Passed offline:', file, width + 'x' + height, touch ? 'touch' : 'keyboard');
       await page.close();
     }
