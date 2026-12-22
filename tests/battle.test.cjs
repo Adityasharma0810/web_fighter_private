@@ -168,6 +168,7 @@ test('Special spends one full bar, suspends combat and resumes after the last hi
   for (const [i, hits, damage] of [
     [1, 7, 90],
     [2, 5, 95],
+    [4, 4, 98],
   ]) {
     const m = sparring(i, 700);
     const [p, target] = m.people;
@@ -184,7 +185,7 @@ test('Special spends one full bar, suspends combat and resumes after the last hi
     assert.ok(target.hp < maxHealth);
     m.input('super');
     m.input('heavy');
-    step(m, 240);
+    step(m, 252);
     assert.equal(m.superMove, null);
     assert.equal(p.attack, null);
     assert.equal(target.hp, maxHealth - damage);
@@ -211,6 +212,52 @@ test('Sword Storm knocks out on the last sword, or chips a timely block', () => 
     assert.equal(m.superMove, null);
     assert.equal(target.hp, guard ? maxHealth - 24 : 0);
     assert.equal(m.winner, guard ? null : bot);
+  }
+});
+
+test('Hardcover Slam knocks down an unguarded opponent and is blockable', () => {
+  for (const guard of [false, true]) {
+    const m = sparring(4, 260, guard);
+    m.input('heavy');
+    step(m, 42);
+    assert.equal(m.people[1].down > 0, !guard);
+    assert.equal(m.people[1].hp, maxHealth - (guard ? 2 : 16));
+    step(m, 96);
+    assert.equal(m.people[1].down, 0);
+  }
+});
+
+test('Raj throws a single hardback across the arena and it can be jumped', () => {
+  for (const jump of [false, true]) {
+    const m = sparring(4, 670);
+    m.input('special');
+    step(m, 55);
+    assert.equal(m.shots.length, 1);
+    assert.ok(m.shots[0].attack.spec.book);
+    m.decide = () => ({ jump });
+    step(m, 165);
+    assert.equal(m.people[1].hp, maxHealth - (jump ? 0 : 20));
+    assert.equal(m.shots.length, 0);
+  }
+});
+
+test('Swat Team lands three separate book hits before the swatter and can KO from either side', () => {
+  for (const side of [0, 1]) {
+    const hits = [];
+    const m = new Battle(fighters[side ? 1 : 4], fighters[side ? 4 : 1], 1, (type, target) => {
+      if (type === 'superHit') hits.push(target.hp);
+    });
+    m.intro = 0;
+    m.people[side].charge = 100;
+    m.people[1 - side].hp = 98;
+    m.decide = () => ({ super: !!side });
+    if (!side) m.input('super');
+    step(m, 120 * 2);
+    assert.deepEqual(hits, [84, 70, 56]);
+    assert.equal(m.winner, null);
+    step(m, 135);
+    assert.deepEqual(hits, [84, 70, 56, 0]);
+    assert.equal(m.winner.side, side);
   }
 });
 

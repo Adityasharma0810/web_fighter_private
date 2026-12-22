@@ -120,6 +120,7 @@ function drawSpecial(r, m) {
     if (impact < 0.16) drawScratch(c, enemy + 2, -223 * target.scale, impact / 0.16, m.hits);
   }
   if (id === 'shantanu') drawFeast(c, m, x, enemy, pose);
+  if (id === 'raj') drawSwatTeam(c, m, x, enemy, pose);
   if (final && m.hits && !blocked && recovery < 0.35) {
     c.save();
     c.translate(enemy, -target.y - 127 * target.scale);
@@ -131,6 +132,137 @@ function drawSpecial(r, m) {
     c.restore();
   }
   c.restore();
+}
+// Raj's thrown hardback and the three animated books share the same binding.
+const bookColors = ['#2377ef', '#df384b', '#14a876'];
+function drawHardback(c, color, alive = false) {
+  paint(c, 'M-40 -43H36V44H-36Q-44 44 -44 35V-34Z', color, 5);
+  paint(c, 'M-41 25H32V39H-36Q-46 39 -41 25Z', '#fff2b4', 3);
+  paint(c, 'M10 32H23V55L16 49 10 54Z', '#fc474c', 3);
+  paint(c, 'M-38 -47H37V28H-38Q-44 28 -44 34V-39Q-44 -47 -38 -47Z', color, 5);
+  strokeLine(c, -32, -44, -32, 25, 7, '#1321458c');
+  c.strokeStyle = '#ffd45a';
+  c.lineWidth = 2.5;
+  c.strokeRect(-24, -40, 54, 61);
+  if (alive) {
+    for (const side of [-1, 1]) {
+      const x = 4 + side * 12;
+      oval(c, x, -14, 11, 14, 'white', 3);
+      oval(c, x + 4, -13, 5, 8, ink);
+      oval(c, x + 6, -17, 2, 2, 'white');
+      strokeLine(c, x - 10 * side, -24, x + 11 * side, -33, 5, ink);
+    }
+    paint(c, 'M-6 4Q4 10 16 1Q8 23 -6 4Z', 'white', 3);
+  } else {
+    c.save();
+    c.translate(3, -10);
+    rays(c, 5, 20, 10, '#ffdf53', 2);
+    c.restore();
+  }
+}
+function drawBookToss(c, t) {
+  c.lineCap = 'round';
+  for (let i = -1; i <= 1; i++) {
+    strokeLine(c, -130 + 23 * i * i, 18 * i, -20, 18 * i, 6, i ? '#4bbfff' : '#fff7b4');
+  }
+  c.rotate(t * 13);
+  c.scale(0.92, 0.92);
+  drawHardback(c, bookColors[0]);
+}
+function drawFlyingBook(c, x, y, i, t, scale, angle) {
+  c.save();
+  c.translate(x, y);
+  c.rotate(angle);
+  c.scale(scale, scale);
+  // The pages fan open like wings on each downbeat.
+  for (const side of [-1, 1]) {
+    c.save();
+    c.scale(side, 1);
+    c.translate(33, -7);
+    c.rotate(-0.22 + 0.53 * Math.sin(17 * t + i * 2));
+    paint(c, 'M0 19 Q39 24 57 -29 Q25 -10 0 -20Z', '#86beee', 4);
+    paint(c, 'M0 9 Q33 10 62 -41 Q26 -21 0 -25Z', '#fffad9', 4);
+    strokeLine(c, 10, -5, 33, -12, 3, '#d9b989');
+    c.restore();
+  }
+  drawHardback(c, bookColors[i], true);
+  c.restore();
+}
+function drawSwatter(c, x, y, angle, length, size) {
+  c.save();
+  c.translate(x, y);
+  c.rotate(angle);
+  c.scale(size, size);
+  strokeLine(c, -14, 0, length, 0, 17, ink);
+  strokeLine(c, -14, 0, length, 0, 9, '#ffd344');
+  strokeLine(c, -19, 0, 25, 0, 19, ink);
+  strokeLine(c, -19, 0, 25, 0, 11, '#ff502a');
+  c.translate(length, 0);
+  const net = new Path2D();
+  net.roundRect(-67, -57, 134, 114, 20);
+  paint(c, net, '#ffa02cc9', 17);
+  for (let i = -48; i <= 48; i += 16) strokeLine(c, i, -51, i, 51, 5, '#ac2919');
+  for (let i = -40; i <= 40; i += 16) strokeLine(c, -62, i, 62, i, 5, '#ac2919');
+  c.lineWidth = 10;
+  c.strokeStyle = '#ff5422';
+  c.stroke(net);
+  strokeLine(c, -47, -56, 45, -56, 4, '#ffeb75');
+  c.restore();
+}
+function drawSwatTeam(c, m, x, enemy, pose) {
+  const { t, combo, p, target, recovery } = m;
+  const finish = combo.start + (combo.hits - 1) * combo.interval;
+  const swing = clamp((t - finish + 0.23) / 0.23, 0, 1);
+  const ready = t > finish - 0.8;
+  const follow = swing > 0.52;
+  if (!ready) pose(p, 15);
+  for (let i = 0; i < combo.hits - 1; i++) {
+    const hit = combo.start + combo.interval * i;
+    const emerge = clamp((t - i * 0.085) / 0.33, 0, 1);
+    const dive = clamp((t - hit + 0.38) / 0.38, 0, 1);
+    const retreat = clamp((t - hit) / 0.52, 0, 1);
+    if (!emerge || retreat === 1) continue;
+    const homeX = [580, 752, 581][i],
+      homeY = [280, 193, 92][i];
+    const bx = 465 + (homeX - 465) * emerge + (enemy - homeX - 19) * dive * dive - 293 * retreat;
+    const by =
+      191 +
+      (homeY - 191) * emerge +
+      ([222, 178, 126][i] * target.scale - homeY) * dive +
+      12 * Math.sin(t * 9 + i * 3) +
+      157 * retreat;
+    if (dive > 0 && !retreat) {
+      strokeLine(c, bx - 120 * dive, -by - 14, bx, -by, 10, bookColors[i]);
+      strokeLine(c, bx - 143 * dive, -by, bx, -by, 4, '#fff');
+    }
+    drawFlyingBook(
+      c,
+      bx,
+      -by,
+      i,
+      t,
+      emerge * (1 - retreat) * 0.96,
+      0.13 * Math.sin(t * 6 + i) + 0.2 * dive + retreat * 5,
+    );
+  }
+  if (!ready) return;
+  // Pivot the handle at the raised fist, then at the extended fist on contact.
+  const handX = x + (follow ? 132 : -57);
+  const handY = follow ? -210 : -286;
+  const dx = combo.reach - 132;
+  const dy = 210 - 207 * target.scale;
+  const length = Math.hypot(dx, dy);
+  const angle = -2.73 * (1 - swing) + swing * Math.atan2(dy, dx);
+  const size = clamp(Math.min((t - finish + 0.8) * 5, (0.52 - (recovery || 0)) * 6), 0, 1);
+  if (swing > 0 && swing < 1) {
+    c.save();
+    c.translate(handX, handY);
+    c.rotate(angle);
+    paint(c, 'M102 -14Q137 -120 27 -235Q230 -190 255 0Z', '#fff07588');
+    c.restore();
+  }
+  drawSwatter(c, handX, handY, angle, length, size);
+  pose(p, follow ? 14 : 13, 0, 0, 0, t < finish - 0.32);
 }
 function drawSling(c, m, x, enemy, pose) {
   const { t, p, target, flight, recovery } = m;

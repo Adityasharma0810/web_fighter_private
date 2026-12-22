@@ -69,6 +69,20 @@ const sound = (() => {
         tone(1950, 1040, 0.31, 0.45, 'sine');
         noise(6400, 0.16, 0.9);
         break;
+      case 'toss':
+        noise(4200, 0.34, 0.69, 0.085);
+        tone(530, 170, 0.24, 0.31);
+        break;
+      case 'raj':
+        noise(3400, 0.14, 1.2);
+        tone(206, 55, 0.23, 0.92, 'sine');
+        tone(760, 460, 0.13, 0.2, 'triangle', 0.04);
+        break;
+      case 'swat':
+        noise(5900, 0.27, 1.7);
+        tone(330, 42, 0.22, 0.85, 'sawtooth');
+        tone(127, 26, 0.39, 0.95, 'sine');
+        break;
       case 'adwika':
         noise(5400, 0.17, 1.35, 0.024);
         tone(485, 95, 0.13, 0.22, 'sawtooth');

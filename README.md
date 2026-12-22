@@ -1,6 +1,6 @@
 # Brawl Buds
 
-Open [Brawl-Buds.html](Brawl-Buds.html) in a browser to play offline. This single file includes the arena, all four fighters, their moves, sounds, and fonts.
+Open [Brawl-Buds.html](Brawl-Buds.html) in a browser to play offline. This single file includes the arena, all five fighters, their moves, sounds, and fonts.
 
 Pick a fighter, choose an opponent or leave it on Random, and select Easy, Normal, or Hard. On a phone, swipe across the roster or tap either neighboring card. Landscape gives you a wider view of the fight.
 
@@ -30,6 +30,7 @@ Each fighter also has a Skill on **L** that recharges every 5.5 seconds, indepen
 | Adwika | Wild Slap | Pounce & Bite | Hair Snatch breaks a block at close range and pulls the opponent down. |
 | Shantanu | Snack Attack | Gut Punch | Feast Kick restores up to seven health points before a flying kick. |
 | Saatvika | Palm Thrust | Belly Bump | Sumo Splash targets the opponent’s position at takeoff. Jump or move clear of the landing to dodge it. |
+| Raj | Spine Jab | Hardcover Slam | Book Toss sends a spinning textbook across the rooftop. Jump over it or block. |
 
 ## Specials
 
@@ -39,6 +40,7 @@ Each fighter also has a Skill on **L** that recharges every 5.5 seconds, indepen
 | Adwika | Feral Frenzy | Grab the opponent's head and scratch seven times for 90 total damage. |
 | Shantanu | Buffet Burst | Feed the opponent four burgers, then send them flying in a burst of burgers and fries for 95 total damage. |
 | Akshat | Sword Storm | Launch six swords from a heart-shaped belt buckle. The final sword knocks out an unguarded opponent. Hold block before the first hit to take 24 total damage instead. |
+| Raj | Swat Team | Three living books swoop in for 14 damage each. Raj follows with a giant fly swatter for another 56, dealing 98 total damage. |
 
 For Sumo Sling, use **A/D** or the left and right arrows to adjust the landing point. Aim for a green reticle, then press **U** again or tap **Launch**. You can also drag back on the arena to increase range and release to launch. The sling fires automatically after five seconds. A miss uses the full bar.
 

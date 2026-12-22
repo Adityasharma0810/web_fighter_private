@@ -11,6 +11,11 @@ const skills = {
     { wind: 0.22, duration: 0.59, reach: 295, damage: 14, force: 660, step: 35 },
     { wind: 0.31, duration: 0.68, damage: 19, force: 600, ranged: true },
   ],
+  raj: [
+    { wind: 0.105, duration: 0.37, reach: 236, damage: 7, force: 310, step: 20 },
+    { wind: 0.29, duration: 0.74, reach: 212, damage: 16, force: 510, step: 83, knockdown: true },
+    { wind: 0.34, duration: 0.76, damage: 20, force: 630, ranged: true, book: true },
+  ],
   adwika: [
     { wind: 0.082, duration: 0.33, reach: 228, damage: 6, force: 285, step: 27 },
     { wind: 0.24, duration: 0.64, reach: 171, damage: 14, force: 440, step: 143, bite: true },
@@ -72,6 +77,7 @@ function contender(fighter, index) {
 // One cinematic owns both fighters until its last hit or missed landing.
 // Stage positions are specified facing right, then mirrored for the bot.
 const superCombos = {
+  raj: { start: 0.9, interval: 0.52, hits: 4, damage: 14, finish: 56, reach: 323 },
   akshat: { start: 1.26, interval: 0.195, hits: 6, damage: 9, finish: maxHealth },
   adwika: { start: 0.61, interval: 0.205, hits: 7, damage: 11, finish: 24 },
   shantanu: { start: 0.69, interval: 0.36, hits: 5, damage: 10, finish: 55 },
@@ -83,6 +89,7 @@ class SpecialMove {
     this.target = target;
     this.id = p.fighter.id;
     this.combo = superCombos[this.id];
+    this.line = p.fighter.superLines ? getLine(p.fighter.superLines) : '';
     this.t = this.hits = 0;
     this.lastHit = -1;
     this.blocked = false;
@@ -198,6 +205,10 @@ class SpecialMove {
     if (id === 'akshat') {
       this.stage(this.world(343), this.world(1080), 0);
       if (!this.hits) target.guard = target.side ? this.t >= 0.82 && this.botBlocks : Boolean(cmd.guard);
+    } else if (id === 'raj') {
+      // Advance while the books attack, stopping one swatter length away.
+      const rush = clamp((this.t - 1.67) / 0.48, 0, 1);
+      this.stage(this.world(955 - combo.reach - 236 * (1 - rush)), this.world(955), 0);
     } else {
       const leap = clamp((this.t - 0.25) / 0.29, 0, 1);
       const grab = id === 'adwika';
@@ -289,7 +300,9 @@ class Battle {
         this.shots.some((s) => s.owner !== p && Math.abs(s.x - p.x) < 350);
       if (threat && Math.random() < [0.1, 0.36, 0.55][l]) ai.block = 0.32;
       if (ai.wait <= 0 && !p.stun && !p.attack && ai.block <= 0 && p.y === 0) {
-        const specialRange = { akshat: 1080, adwika: 286, shantanu: 490, saatvika: 535 }[p.fighter.id];
+        const specialRange = { akshat: 1080, adwika: 286, shantanu: 490, saatvika: 535, raj: 1080 }[
+          p.fighter.id
+        ];
         if (distance < specialRange && !p.cooldown && Math.random() < [0.15, 0.36, 0.49][l]) {
           move.attack = 2;
         } else if (distance < 245 || (distance < 285 && p.fighter.id !== 'shantanu')) {
@@ -420,10 +433,10 @@ class Battle {
       target.saying = 0;
       target.chain = 0;
       target.vy = spec.launch || (type === 2 ? 385 : 0);
-      if (spec.splash) {
+      if (spec.splash || spec.knockdown) {
         target.y = target.vy = 0;
-        target.down = 0.42;
-        target.stun = 0.53;
+        target.down = spec.splash ? 0.42 : 0.31;
+        target.stun = target.down + 0.11;
       }
       p.chain = p.chainTime > 0 ? p.chain + 1 : 1;
       p.chainTime = 1.15;
@@ -458,7 +471,7 @@ class Battle {
       if (a.spec.ranged) {
         this.shots.push({ owner: p, x: p.x + p.dir * 105, y: p.y + 217, attack: a });
         a.fired = true;
-        this.event('shoot', p);
+        this.event(a.spec.book ? 'toss' : 'shoot', p);
       } else if (a.spec.splash) {
         a.fired = true;
         if (Math.abs(p.x - q.x) <= a.reach && q.y < 90) contacts.push([p, q, a]);

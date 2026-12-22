@@ -413,7 +413,7 @@ function updateHud() {
   if (move) {
     banner.style.setProperty('--tint', move.p.fighter.color);
     putText(banner.querySelector('strong'), move.p.fighter.superName);
-    let hint = '';
+    let hint = move.line ? '“' + move.line + '”' : '';
     if (move.aiming) {
       const aim = move.damage === 110 ? 'Bullseye' : move.damage ? 'On target' : 'Off target';
       const keys = matchMedia('(pointer: coarse)').matches ? 'arrows + Launch' : 'A/D + U';

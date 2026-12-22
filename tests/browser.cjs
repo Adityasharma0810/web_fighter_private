@@ -21,13 +21,16 @@ const options = process.env.CHROME_PATH ? { executablePath: process.env.CHROME_P
       const hit = (selector) => (touch ? page.tap(selector) : page.click(selector));
       await page.goto(pathToFileURL(resolve(file)).href);
       await page.evaluate(() => document.fonts.ready);
-      assert.equal(await page.locator('.card').count(), 4);
-      assert.equal(await page.locator('.dots i').count(), 4);
+      assert.equal(await page.locator('.card').count(), 5);
+      assert.equal(await page.locator('.dots i').count(), 5);
       await hit('#rival button:first-child');
-      assert.equal(await page.evaluate(() => fighters[opponent].name), 'Saatvika');
+      assert.equal(await page.evaluate(() => fighters[opponent].name), 'Raj');
       await hit('#rival button:last-child');
       await page.keyboard.press('ArrowLeft');
-      assert.equal(await page.evaluate(() => fighters[player].name), 'Saatvika');
+      assert.equal(await page.evaluate(() => fighters[player].name), 'Raj');
+      await hit('nav .controls');
+      assert.match(await page.textContent('.move-list'), /Book Toss.*Swat Team/);
+      await hit('#panel .primary');
       await page.keyboard.press('ArrowRight');
       await page.waitForTimeout(320);
       assert.ok(await page.evaluate(() => [...document.images].every((img) => img.naturalWidth > 0)));
@@ -140,7 +143,7 @@ const options = process.env.CHROME_PATH ? { executablePath: process.env.CHROME_P
         await page.evaluate(() => match.people[0].charge < 1 && [65, 95].includes(match.people[1].hp)),
       );
       // Exercise the rest of the cinematics with the same keyboard and touch bindings.
-      for (const index of [1, 2, 0]) {
+      for (const index of [1, 2, 4, 0]) {
         await page.evaluate(async (index) => {
           choose(index, false);
           await start(3);
@@ -148,12 +151,24 @@ const options = process.env.CHROME_PATH ? { executablePath: process.env.CHROME_P
           match.people[0].charge = 100;
           match.bot.next = 6;
         }, index);
+        if (index === 4) {
+          assert.equal(await page.evaluate(() => match.people[0].say), 'Your shadow got here first.');
+          if (touch) await hit('[data-action="special"]');
+          else await page.keyboard.press('l');
+          await page.waitForFunction(() => match.shots.some((s) => s.attack.spec.book));
+          await page.waitForFunction(() => match.people[1].hp === maxHealth - 20);
+        }
         await special();
         await page.waitForFunction(() => match.superMove?.hits > 0);
+        if (index === 4) {
+          const line = await page.evaluate(() => match.superMove.line);
+          assert.ok(line);
+          assert.equal(await page.textContent('#cinematic span'), '“' + line + '”');
+        }
         await page.waitForFunction(() => !match.superMove);
         const hp = await page.evaluate(() => match.people[1].hp);
         if (index === 0) assert.ok(hp === 0 || hp === 176);
-        else assert.equal(hp, index === 1 ? 110 : 105);
+        else assert.equal(hp, { 1: 110, 2: 105, 4: 82 }[index]);
       }
       console.log('Passed offline:', file, width + 'x' + height, touch ? 'touch' : 'keyboard');
       await page.close();

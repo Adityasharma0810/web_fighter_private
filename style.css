@@ -280,7 +280,7 @@ h1 i:last-child {
 }
 #roster {
   display: flex;
-  font-size: min(1em, 0.625vw);
+  font-size: min(1em, 0.505vw);
   align-items: center;
   justify-content: center;
   gap: 2.2em;
@@ -340,7 +340,8 @@ h1 i:last-child {
   transform: skewX(7deg);
   transition: scale 0.3s;
 }
-[data-id='akshat'] .poster img {
+[data-id='akshat'] .poster img,
+[data-id='raj'] .poster img {
   width: 108%;
   left: -4%;
   transform: skewX(7deg) translateX(1%);

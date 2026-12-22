@@ -8,10 +8,18 @@ function loadArt(name) {
 }
 const rooftop = loadArt('rooftop');
 const sheets = Object.fromEntries(fighters.map((f) => [f.id, loadArt(f.id + '-moves')]));
+const hitLabels = {
+  akshat: ['BAM!', 'POW!', 'MWAH!'],
+  adwika: ['SLAP!', 'CHOMP!', 'YANK!'],
+  shantanu: ['BAM!', 'POW!', 'WHAM!'],
+  saatvika: ['BAM!', 'BOUNCE!', 'SLAM!'],
+  raj: ['THWACK!', 'SLAM!', 'BONK!'],
+};
 
 // Each hand-drawn atlas contains 16 distinct poses, read left to right.
 // Offsets pin the planted foot during each strike and transition.
 const anchors = {
+  raj: [4, 4, 0, -3, 25, 7, 24, 23, 7, 3, 0, 0, 9, 0, 15, 5],
   akshat: [5, 5, 0, -4, 26, 9, 68, 23, 8, 2, 0, 0, 9, 0, 11, 12],
   adwika: [5, 12, 0, 0, 23, 11, 29, 20, 4, 7, 0, 0, 14, 12, 26, 0],
   shantanu: [3, 9, 0, 4, 24, -7, 10, 21, 2, 11, 0, 0, 11, 5, 6, 0],
@@ -37,10 +45,30 @@ const sumoFrames = [
   [586, 1084, 382, 165],
   [970, 946, 284, 303],
 ];
+// Raj's raised book and the prone pose cross the regular grid. Crop to the
+// gaps between silhouettes so no part of the neighboring frame flickers in.
+const bookwormFrames = [
+  [0, 0, 313, 312],
+  [314, 0, 312, 311],
+  [627, 0, 313, 312],
+  [941, 0, 313, 312],
+  [0, 313, 313, 310],
+  [314, 311, 312, 312],
+  [627, 313, 313, 310],
+  [941, 313, 313, 310],
+  [0, 626, 313, 295],
+  [314, 623, 312, 295],
+  [627, 626, 300, 295],
+  [927, 818, 327, 103],
+  [0, 942, 313, 310],
+  [314, 929, 312, 318],
+  [627, 941, 313, 306],
+  [941, 925, 313, 322],
+];
 function frameFor(m, p) {
   if (m.ended) {
     if (p.down) return 11;
-    if (m.winner === p && m.other(p).down && m.ended < 0.23) return 14;
+    if (p.fighter.id === 'saatvika' && m.winner === p && m.other(p).down && m.ended < 0.23) return 14;
     if (m.winner === p) return m.ended > 0.38 ? 15 : 0;
     return m.ended > 0.32 ? 11 : 10;
   }
@@ -55,6 +83,11 @@ function frameFor(m, p) {
   if (p.guard) return 8;
   if (p.attack) {
     const { t, type, spec } = p.attack;
+    if (id === 'raj') {
+      if (type === 0) return t < 0.075 ? 0 : t < 0.23 ? 4 : 1;
+      if (type === 1) return t < 0.08 ? 1 : t < spec.wind - 0.03 ? 5 : t < 0.52 ? 6 : 12;
+      return t < 0.15 ? 15 : t < spec.wind ? 5 : t < 0.6 ? 7 : 0;
+    }
     if (spec.splash) {
       if (t < spec.takeoff) return 12;
       if (t < spec.wind) return p.attack.step < 0.46 ? 9 : 7;
@@ -136,6 +169,7 @@ class Renderer {
       if (final) {
         this.rings.push({ x: p.x, life: 0.38 });
         const word = {
+          raj: 'SWAT!',
           akshat: 'SLASH!',
           adwika: 'SHRED!',
           shantanu: 'POP!',
@@ -143,7 +177,7 @@ class Renderer {
         };
         this.note(data.blocked ? 'BLOCK!' : word[data.id], p.x, 336, color);
       }
-      sound.play(data.blocked ? 'guard' : final ? 'slam' : data.id);
+      sound.play(data.blocked ? 'guard' : final ? (data.id === 'raj' ? 'swat' : 'slam') : data.id);
       return;
     } else if (type === 'miss') {
       this.note('MISS!', p.x, 248, '#fff');
@@ -165,32 +199,15 @@ class Renderer {
         y = data.spec.splash ? 54 : p.y + Math.min(212 * hitter.scale + attackLift(m, hitter), 265 * p.scale);
       this.burst(x, y, color, data.kind ? 30 : 17);
       this.shake = data.blocked ? 3 : data.spec.splash ? 22 : data.kind ? 14 : 7;
-      const label = data.blocked
-        ? 'BLOCK!'
-        : data.spec.splash
-          ? 'SLAM!'
-          : data.spec.bump
-            ? 'BOUNCE!'
-            : data.spec.grab
-              ? 'YANK!'
-              : data.spec.bite
-                ? 'CHOMP!'
-                : data.spec.ranged
-                  ? 'MWAH!'
-                  : data.spec.feast
-                    ? 'WHAM!'
-                    : data.kind === 1
-                      ? 'POW!'
-                      : hitter.fighter.id === 'adwika'
-                        ? 'SLAP!'
-                        : 'BAM!';
+      const label = data.blocked ? 'BLOCK!' : hitLabels[hitter.fighter.id][data.kind];
       this.note(
         label,
         x - p.dir * 78,
         p.y + 212 * p.scale + (data.spec.bite || data.spec.feast ? 140 : 92),
         color,
       );
-      sound.play(data.blocked ? 'guard' : 'impact', data.kind);
+      sound.play(data.blocked ? 'guard' : hitter.fighter.id === 'raj' ? 'raj' : 'impact', data.kind);
+      if (!data.blocked && data.spec.knockdown) this.rings.push({ x: p.x, life: 0.38 });
       return;
     }
     if (type === 'slam') {
@@ -215,8 +232,9 @@ class Renderer {
     const c = this.ctx,
       sheet = sheets[p.fighter.id];
     const dx = anchors[p.fighter.id][index] + offset;
-    if (p.fighter.id === 'saatvika') {
-      const [sx, sy, w, h] = sumoFrames[index];
+    const frames = p.fighter.id === 'saatvika' ? sumoFrames : p.fighter.id === 'raj' ? bookwormFrames : null;
+    if (frames) {
+      const [sx, sy, w, h] = frames[index];
       c.drawImage(sheet, sx, sy, w, h, dx - w / 2, -h, w, h);
       return;
     }
@@ -302,6 +320,11 @@ class Renderer {
     c.save();
     c.translate(s.x, -s.y + 7 * Math.sin(time * 15));
     c.scale(s.owner.dir, 1);
+    if (s.attack.spec.book) {
+      drawBookToss(c, time);
+      c.restore();
+      return;
+    }
     for (let i = 3; i >= 0; i--) {
       c.save();
       c.translate(-38 * i, 0);
