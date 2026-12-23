@@ -38,42 +38,36 @@ test('A skill must recharge before a second use', () => {
   assert.equal(m.people[1].hp, maxHealth - 38);
 });
 
-test('Sharma uses the belt for heavy swings and every third jab, with extra reach', () => {
-  const m = sparring(5, 270);
+test('Sharma throws Inshallah + Bom at long range and uses the belt for heavy swings', () => {
+  const m = sparring(5, 820);
   const [p, q] = m.people;
   const hits = [];
   m.event = (type, target, data) => {
-    if (type === 'impact') hits.push([data.kind, data.belt]);
+    if (type === 'impact') hits.push([data.kind, data.belt, data.spec.bomb]);
   };
-  for (let jab = 1; jab <= 4; jab++) {
-    p.x = 390;
-    q.x = 660;
-    p.vx = q.vx = 0;
-    m.input('light');
-    step(m, 1);
-    assert.equal(!!p.attack.beltJab, jab === 3);
-    step(m, 66);
-    assert.equal(q.hp, maxHealth - (jab >= 3 ? 7 : 0));
-  }
+  m.input('light');
+  step(m, 160);
+  assert.equal(q.hp, maxHealth - 11);
+  assert.equal(p.attack, null);
+  q.x = p.x + 270;
   m.input('heavy');
   step(m, 106);
-  assert.equal(q.hp, maxHealth - 7 - 15);
-  assert.deepEqual(hits, [[0, true], [1, true]]);
+  assert.equal(q.hp, maxHealth - 11 - 15);
+  assert.deepEqual(hits, [[0, undefined, true], [1, true, undefined]]);
 });
 
-test('Ghost Rush phases through incoming projectiles only during its dash', () => {
-  for (const [distance, damage] of [
-    [90, 19],
-    [330, 0],
-  ]) {
-    const m = sparring(5, 720);
-    const [p, q] = m.people;
-    m.shots.push({ owner: q, x: p.x + distance, y: 217, attack: { type: 2, spec: skills.akshat[2] } });
-    m.input('special');
-    step(m, 150);
-    assert.equal(p.hp, maxHealth - damage);
-    assert.equal(m.shots.length, 0);
-  }
+test('Sharma Ego Launcher knocks the opponent into the air without ghost trails', () => {
+  const m = sparring(5, 190);
+  const [p, q] = m.people;
+  let launchVelocity = 0;
+  m.event = (type, target, data) => {
+    if (type === 'impact' && data.spec.launch) launchVelocity = target.vy;
+  };
+  m.input('special');
+  step(m, 110);
+  assert.equal(q.hp, maxHealth - 21);
+  assert.equal(launchVelocity, 520);
+  assert.equal(p.attack, null);
 });
 
 test('Love Bomb hits once on partner impact and once after Sharma runs in, on both sides', () => {

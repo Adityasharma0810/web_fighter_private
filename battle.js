@@ -7,9 +7,9 @@ const recharge = 5.5;
 const maxHealth = 200;
 const skills = {
   sharma: [
-    { wind: 0.1, duration: 0.37, reach: 222, damage: 7, force: 300, step: 23, beltEvery: 3 },
+    { wind: 0.42, duration: 0.86, damage: 11, force: 380, ranged: true, bomb: true },
     { wind: 0.26, duration: 0.68, reach: 293, damage: 15, force: 810, step: 31, belt: true },
-    { wind: 0.4, duration: 0.81, reach: 229, damage: 21, force: 680, step: 327, ghost: true },
+    { wind: 0.4, duration: 0.81, reach: 229, damage: 21, force: 680, step: 112, launch: 520 },
   ],
   akshat: [
     { wind: 0.09, duration: 0.35, reach: 230, damage: 7, force: 310, step: 23 },
@@ -503,7 +503,7 @@ class Battle {
       if (a.spec.ranged) {
         this.shots.push({ owner: p, x: p.x + p.dir * 105, y: p.y + 217, attack: a });
         a.fired = true;
-        this.event(a.spec.book ? 'toss' : 'shoot', p);
+        this.event(a.spec.book ? 'toss' : a.spec.bomb ? 'bomb' : 'shoot', p);
       } else if (a.spec.splash) {
         a.fired = true;
         if (Math.abs(p.x - q.x) <= a.reach && q.y < 90) contacts.push([p, q, a]);

@@ -50,8 +50,7 @@ const sumoFrames = [
 ];
 // Raj's raised book and the prone pose cross the regular grid. Crop to the
 // gaps between silhouettes so no part of the neighboring frame flickers in.
-const bookwormFrames = [
-  [0, 0, 313, 312],
+const rajFrames = [  [0, 0, 313, 312],
   [314, 0, 312, 311],
   [627, 0, 313, 312],
   [941, 0, 313, 312],
@@ -69,24 +68,29 @@ const bookwormFrames = [
   [941, 925, 313, 322],
 ];
 const sharmaFrames = [
-  [0, 0, 310, 314],
-  [314, 0, 312, 314],
-  [627, 0, 313, 316],
-  [941, 0, 313, 309],
-  [0, 318, 313, 308],
-  [314, 316, 311, 310],
-  [626, 318, 313, 308],
-  [941, 318, 313, 250],
-  [0, 628, 313, 305],
-  [314, 627, 312, 292],
-  [627, 628, 286, 304],
-  [913, 837, 341, 91],
-  [0, 941, 308, 312],
-  [309, 945, 316, 304],
-  [626, 944, 313, 305],
-  [941, 937, 313, 312],
+  // The current sheet is a 6 x 4 atlas of 256 px cells. These are atlas
+  // cell numbers for the renderer's 16 shared pose states; each draw stays
+  // inside one cell, so a neighboring pose can never leak into the canvas.
+  // The last value is the source foot line. The first row has a shorter
+  // baseline than the other rows, which keeps every pose planted at y = 0.
+  [0, 220],  // idle
+  [6, 207],  // jab windup
+  [2, 220],  // walk
+  [3, 220],  // forward step
+  [11, 207], // Inshallah + Bom strike
+  [20, 206], // belt windup
+  [21, 206], // belt strike
+  [9, 207],  // ego launcher follow-through
+  [18, 206], // guard
+  [16, 207], // jump / raised launcher pose
+  [7, 207],  // hurt
+  [29, 164], // knockout
+  [14, 207], // special windup
+  [25, 206], // belt jab
+  [15, 207], // special launch
+  [5, 220],  // intro / victory
 ];
-const customFrames = { sharma: sharmaFrames, raj: bookwormFrames, saatvika: sumoFrames };
+const customFrames = { sharma: sharmaFrames, raj: rajFrames, saatvika: sumoFrames };
 function frameFor(m, p) {
   if (m.ended) {
     if (p.down) return 11;
@@ -106,9 +110,10 @@ function frameFor(m, p) {
   if (p.attack) {
     const { t, type, spec } = p.attack;
     if (id === 'sharma') {
-      if (type === 0) return t < 0.065 ? 1 : t < 0.23 ? (p.attack.beltJab ? 13 : 4) : 0;
+      if (type === 0 && spec.bomb) return t < spec.wind ? 12 : 14;
+      if (type === 0) return t < 0.065 ? 1 : t < 0.23 ? 4 : 0;
       if (type === 1) return t < spec.wind - 0.035 ? 5 : t < 0.48 ? 6 : 1;
-      return t < 0.14 ? 12 : t < 0.34 ? 3 : t < 0.59 ? 7 : 12;
+      return t < 0.14 ? 12 : t < 0.34 ? 14 : t < 0.59 ? 7 : 12;
     }
     if (id === 'raj') {
       if (type === 0) return t < 0.075 ? 0 : t < 0.23 ? 4 : 1;
@@ -269,8 +274,22 @@ class Renderer {
     const dx = anchors[p.fighter.id][index] + offset;
     const frames = customFrames[p.fighter.id];
     if (frames) {
-      const [sx, sy, w, h] = frames[index];
-      c.drawImage(sheet, sx, sy, w, h, dx - w / 2, -h, w, h);
+      if (p.fighter.id === 'sharma') {
+        const [cell, baseline] = frames[index];
+        const sourceSize = 256;
+        const rowBounds = [0, 220, 430, 650, 860, 1024];
+        const row = Math.floor(cell / 6);
+        const sx = (cell % 6) * sourceSize;
+        const sy = rowBounds[row];
+        const sourceHeight = rowBounds[row + 1] - sy;
+        const size = 312;
+        const ground = (baseline / sourceSize) * size;
+        const height = (sourceHeight / sourceSize) * size;
+        c.drawImage(sheet, sx, sy, sourceSize, sourceHeight, dx - size / 2, -ground, size, height);
+      } else {
+        const [sx, sy, w, h] = frames[index];
+        c.drawImage(sheet, sx, sy, w, h, dx - w / 2, -h, w, h);
+      }
       return;
     }
     const cell = sheet.naturalWidth / 4;
@@ -373,6 +392,31 @@ class Renderer {
     c.scale(s.owner.dir, 1);
     if (s.attack.spec.book) {
       drawBookToss(c, time);
+      c.restore();
+      return;
+    }
+    if (s.attack.spec.bomb) {
+      c.rotate(time * 5);
+      c.shadowColor = '#baff38';
+      c.shadowBlur = 18;
+      c.fillStyle = '#171423';
+      c.strokeStyle = '#d8ff58';
+      c.lineWidth = 4;
+      c.beginPath();
+      c.arc(0, 0, 25, 0, Math.PI * 2);
+      c.fill();
+      c.stroke();
+      c.shadowBlur = 0;
+      c.strokeStyle = '#f7fbcd';
+      c.lineWidth = 5;
+      c.beginPath();
+      c.moveTo(0, -22);
+      c.quadraticCurveTo(7, -40, 19, -34);
+      c.stroke();
+      c.fillStyle = '#ffbd35';
+      c.beginPath();
+      c.arc(22, -37, 6 + 2 * Math.sin(time * 22), 0, Math.PI * 2);
+      c.fill();
       c.restore();
       return;
     }
