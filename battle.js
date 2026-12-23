@@ -84,15 +84,17 @@ function contender(fighter, index) {
 // Stage positions are specified facing right, then mirrored for the bot.
 const superCombos = {
   sharma: {
-    attach: 1,
-    lift: 1.48,
-    release: 1.96,
-    start: 2.62,
-    rush: 0.81,
-    interval: 1.22,
-    hits: 2,
-    damage: 36,
-    finish: 64,
+    cast: 0.4,
+    seat: 0.68,
+    tied: 1.28,
+    pour: 1.68,
+    retreat: 2.62,
+    jet: 3.04,
+    start: 3.26,
+    interval: 0.32,
+    hits: 4,
+    damage: 18,
+    finish: 46,
   },
   raj: { start: 0.9, interval: 0.52, hits: 4, damage: 14, finish: 56, reach: 323 },
   akshat: { start: 1.26, interval: 0.195, hits: 6, damage: 9, finish: maxHealth },
@@ -224,10 +226,13 @@ class SpecialMove {
       if (!this.hits) target.guard = target.side ? this.t >= 0.82 && this.botBlocks : Boolean(cmd.guard);
     } else if (id === 'sharma') {
       const cue = (at) => this.t >= at && this.t - dt < at;
-      if (cue(combo.lift) || cue(combo.start + combo.rush)) event('ticking', p);
-      if (cue(combo.release)) event('launch', p);
-      const rush = clamp((this.t - combo.start) / combo.rush, 0, 1);
-      this.stage(this.world(370 + 500 * rush), this.world(1050), 0);
+      if (cue(combo.cast)) event('lasso', p);
+      if (cue(combo.seat)) event('land', target);
+      if (cue(combo.pour)) event('pour', p);
+      if (cue(combo.jet)) event('fart', p);
+      const approach = clamp((this.t - combo.cast) / (combo.seat - combo.cast), 0, 1);
+      const retreat = clamp((this.t - combo.retreat) / (combo.jet - combo.retreat), 0, 1);
+      this.stage(this.world(460 + 158 * approach - 156 * retreat), this.world(865), 0);
     } else if (id === 'raj') {
       // Advance while the books attack, stopping one swatter length away.
       const rush = clamp((this.t - 1.67) / 0.48, 0, 1);

@@ -53,7 +53,10 @@ test('Sharma throws Inshallah + Bom at long range and uses the belt for heavy sw
   m.input('heavy');
   step(m, 106);
   assert.equal(q.hp, maxHealth - 11 - 15);
-  assert.deepEqual(hits, [[0, undefined, true], [1, true, undefined]]);
+  assert.deepEqual(hits, [
+    [0, undefined, true],
+    [1, true, undefined],
+  ]);
 });
 
 test('Sharma Ego Launcher knocks the opponent into the air without ghost trails', () => {
@@ -70,32 +73,57 @@ test('Sharma Ego Launcher knocks the opponent into the air without ghost trails'
   assert.equal(p.attack, null);
 });
 
-test('Love Bomb hits once on partner impact and once after Sharma runs in, on both sides', () => {
+test('Hot Seat seats every opponent and only damages on ignition, from either side', () => {
   for (const side of [0, 1]) {
-    const hits = [];
-    const m = new Battle(fighters[side ? 1 : 5], fighters[side ? 5 : 1], 1, (type, target) => {
-      if (type === 'superHit') hits.push(target.hp);
-    });
-    const p = m.people[side],
-      q = m.other(p);
-    m.intro = 0;
-    p.charge = 100;
-    m.decide = () => ({ super: !!side });
-    if (!side) m.input('super');
-    step(m, 270);
-    assert.equal(m.superMove.id, 'sharma');
-    assert.deepEqual(hits, []);
-    assert.ok(Math.abs(p.x - q.x) > 600);
-    step(m, 70);
-    assert.deepEqual(hits, [164]);
-    step(m, 92);
-    assert.ok(Math.abs(p.x - q.x) < 200);
-    assert.equal(m.time, 60);
-    step(m, 105);
-    assert.deepEqual(hits, [164, 100]);
-    assert.equal(m.superMove, null);
-    assert.ok(m.time < 60 && p.charge < 1);
+    for (const rival of fighters.filter((f) => f.id !== 'sharma')) {
+      const hits = [];
+      const cues = [];
+      const sharma = fighters.find((f) => f.id === 'sharma');
+      const m = new Battle(side ? rival : sharma, side ? sharma : rival, 1, (type, target) => {
+        if (type === 'superHit') hits.push(target.hp);
+        if (['lasso', 'pour', 'fart'].includes(type)) cues.push(type);
+      });
+      const p = m.people[side],
+        q = m.other(p);
+      m.intro = 0;
+      p.charge = 100;
+      q.y = 98;
+      m.decide = () => ({ super: !!side });
+      if (!side) m.input('super');
+      step(m, 125);
+      const move = m.superMove;
+      assert.equal(move.id, 'sharma');
+      assert.equal(q.y, 0);
+      const seat = q.x;
+      step(m, 258, { axis: 1, guard: true, jump: true });
+      assert.equal(q.x, seat);
+      assert.equal(p.charge, 0);
+      assert.deepEqual(cues, ['lasso', 'pour', 'fart']);
+      assert.deepEqual(hits, []);
+      step(m, 18);
+      assert.deepEqual(hits, [182]);
+      assert.equal(m.time, 60);
+      step(m, 176);
+      assert.deepEqual(hits, [182, 164, 146, 100]);
+      assert.equal(m.superMove, null);
+      assert.ok(m.time < 60 && p.charge < 1);
+      assert.ok((q.x - seat) * p.dir > 0 && q.down > 0);
+    }
   }
+});
+
+test('Hot Seat can only knock out a low-health rival on the final hit', () => {
+  const m = sparring(5);
+  const [p, q] = m.people;
+  p.charge = 100;
+  q.hp = 10;
+  m.input('super');
+  step(m, 484);
+  assert.equal(q.hp, 1);
+  assert.equal(m.ended, 0);
+  step(m, 100);
+  assert.equal(q.hp, 0);
+  assert.equal(m.winner, p);
 });
 test('A well timed jump clears the flying kiss', () => {
   const m = sparring(0, 650);

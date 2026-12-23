@@ -40,7 +40,7 @@ function drawSuperBackdrop(c, m, w, h, reduced) {
   c.save();
   c.globalAlpha = clamp(m.t * 5, 0, 1) * (1 - (m.recovery || 0) * 1.8);
   const size = Math.hypot(w, h) / 2;
-  const tint = m.p.fighter.color;
+  const tint = m.id === 'sharma' && m.t >= m.combo.jet ? '#ff6521' : m.p.fighter.color;
   const glow = c.createRadialGradient(w / 2, h * 0.6, 0, w / 2, h * 0.6, size);
   glow.addColorStop(0, tint + '50');
   glow.addColorStop(0.57, '#0b01268a');
@@ -92,6 +92,11 @@ function drawSpecial(r, m) {
     r.sprite(who, index);
     c.restore();
   }
+  if (id === 'sharma') {
+    drawHotSeat(c, m, x, enemy, pose, r.reduced);
+    c.restore();
+    return;
+  }
   if (final && m.hits && !blocked) {
     pose(target, recovery > 0.36 ? 11 : 10, 0, 0, 0.43 * Math.sin(recovery * 6));
   } else if (target.guard) {
@@ -99,7 +104,7 @@ function drawSpecial(r, m) {
     const h = target.scale;
     oval(c, enemy - 77 * h, -148 * h, 38 * h, 151 * h, '#37dbff44', 6, '#91fcff');
   } else {
-    const hit = (id === 'akshat' && m.hits) || (id === 'sharma' && impact < 0.32);
+    const hit = id === 'akshat' && m.hits;
     pose(target, hit ? 10 : 0, 9 * recoil, 0, 0.052 * recoil);
   }
   if (id === 'saatvika') drawSling(c, m, x, enemy, pose);
@@ -121,8 +126,7 @@ function drawSpecial(r, m) {
   }
   if (id === 'shantanu') drawFeast(c, m, x, enemy, pose);
   if (id === 'raj') drawSwatTeam(c, m, x, enemy, pose);
-  if (id === 'sharma') drawLoveBomb(c, m, x, enemy, pose);
-  if (id !== 'sharma' && final && m.hits && !blocked && recovery < 0.35) {
+  if (final && m.hits && !blocked && recovery < 0.35) {
     c.save();
     c.translate(enemy, -target.y - 127 * target.scale);
     c.rotate(recovery * 2);
@@ -134,125 +138,207 @@ function drawSpecial(r, m) {
   }
   c.restore();
 }
-// Each frame is pinned at the feet of the supporting acrobat. The flying
-// partner has a separate pivot at her center of mass.
-const teamFrames = [
-  [0, 0, 501, 507, 213, 498],
-  [513, 0, 503, 509, 616, 498],
-  [1024, 0, 512, 510, 1262, 503],
-  [0, 519, 475, 505, 218, 1002],
-  [478, 621, 546, 231, 756, 744],
-  [1026, 520, 510, 504, 1294, 984],
-];
-function teamPose(c, frame, x, y, scale, angle = 0) {
-  const [left, top, w, h, px, py] = teamFrames[frame];
+// Seat frames use the torso as the horizontal pivot. Face coordinates and
+// rope widths are local to the character, so the jet tracks short rivals too.
+const seats = {
+  // cell, pivot X, foot line, face X/Y, rope half-width
+  akshat: [0, 294, 502, 242, 93, 111],
+  adwika: [1, 272, 504, 227, 104, 110],
+  shantanu: [2, 248, 503, 195, 92, 111],
+  saatvika: [3, 297, 501, 247, 100, 143],
+  raj: [4, 278, 502, 229, 89, 116],
+  sharma: [5, 250, 501, 198, 84, 110],
+};
+function seatFrame(c, image, cell, pivot, foot, x, scale) {
+  c.drawImage(
+    image,
+    (cell % 3) * 512,
+    Math.floor(cell / 3) * 512,
+    512,
+    512,
+    x - pivot * scale,
+    -foot * scale,
+    512 * scale,
+    512 * scale,
+  );
+}
+function rope(c, path) {
+  for (const [size, color] of [
+    [12, '#371718'],
+    [8, '#db8d43'],
+    [4, '#ffdf92'],
+  ]) {
+    if (size === 4) c.setLineDash([3, 6]);
+    c.strokeStyle = color;
+    c.lineWidth = size;
+    c.stroke(path);
+  }
+  c.setLineDash([]);
+}
+function drawBindings(c, x, size, halfWidth, progress) {
+  const w = halfWidth * size;
   c.save();
-  c.translate(x, -y);
-  c.rotate(angle);
-  c.scale(scale, scale);
-  c.drawImage(stuntTeam, left, top, w, h, left - px, top - py, w, h);
+  c.translate(x, -264 * size);
+  for (let i = 0; i < 3; i++) {
+    const u = clamp(progress * 3 - i, 0, 1);
+    if (!u) continue;
+    const line = new Path2D();
+    const y = i * 11;
+    line.moveTo(-w, y);
+    line.quadraticCurveTo(-w + w * u, y + 22 * u, -w + 2 * w * u, y + 44 * u * (1 - u));
+    rope(c, line);
+  }
+  if (progress === 1) {
+    const knot = new Path2D('M-14 42L4 4L-6 27L16 6L4 26L17 46');
+    rope(c, knot);
+  }
   c.restore();
 }
-function drawHeartBlast(c, x, y, u) {
-  c.save();
-  c.translate(x, -y);
-  c.globalAlpha = 1 - u;
-  const size = 80 + 130 * u;
-  rays(c, 15, size * 1.18, size * 0.61, '#ff295e', 6);
-  rays(c, 11, size, size * 0.55, '#ffed4a');
-  rays(c, 7, size * 0.72, size * 0.42, '#fff');
+function pourOil(c, sx, sy, tx, ty, u) {
+  const drop = clamp(u * 5, 0, 1);
+  const path = new Path2D();
+  path.moveTo(sx, sy);
+  for (let i = 1; i <= 18; i++) {
+    const f = (i / 18) * drop;
+    path.lineTo(sx + (tx - sx) * f + 2 * Math.sin(23 * u - 5 * f), sy + (ty - sy) * f * f);
+  }
+  for (const [width, color] of [
+    [13, '#2b1420'],
+    [9, '#b66b0e'],
+    [4, '#ffcf44'],
+  ]) {
+    c.lineWidth = width;
+    c.strokeStyle = color;
+    c.stroke(path);
+  }
+  if (drop < 1) return;
   for (let i = 0; i < 11; i++) {
-    c.save();
-    const angle = (tau * i) / 11;
-    const radius = 58 + u * (176 + 30 * (i % 3));
-    c.translate(Math.cos(angle) * radius, Math.sin(angle) * radius + 83 * u * u);
-    c.rotate(Math.sin(i * 5 + u * 6) * 0.62);
-    c.scale(0.45, 0.45);
-    paint(c, heart, i % 2 ? '#ff377d' : '#ffdf31', 6);
-    c.restore();
+    const f = (u * 2.8 + i * 0.27) % 1;
+    const x = tx + Math.sin(i * 5) * (12 + 26 * f);
+    const y = ty + (144 + i * 6) * f * f - 16 * Math.sin(f * Math.PI);
+    oval(c, x, y, 3.5, 5 + 4 * f, '#ffc330', 1.8, '#602d0f');
+  }
+}
+function flameJet(c, sx, sy, tx, ty, u, time) {
+  c.save();
+  c.translate(sx, sy);
+  c.rotate(Math.atan2(ty - sy, tx - sx));
+  const length = (Math.hypot(ty - sy, tx - sx) + 3) * u;
+  // A moving, tapered plume. All three color layers expand from the same point.
+  for (const [layer, color] of ['#f33312', '#ff9e00', '#fff784'].entries()) {
+    c.fillStyle = color;
+    c.beginPath();
+    c.moveTo(0, 0);
+    for (const sign of [-1, 1]) {
+      for (let k = 0; k <= 40; k++) {
+        const v = sign < 0 ? k / 40 : 1 - k / 40;
+        const ripple = 1 + 0.2 * Math.sin(39 * v - 26 * time + sign) + 0.13 * Math.cos(65 * v - 17 * time);
+        const width = (4 + 39 * v) * (1 - layer * 0.3) * ripple * Math.min(1, (1 - v) * 7);
+        c.lineTo(length * v * (1 - layer * 0.06), sign * width + 4 * Math.sin(v * 12 - time * 17));
+      }
+    }
+    c.fill();
   }
   c.restore();
 }
-function drawLoveBomb(c, m, x, enemy, pose) {
-  const { t, combo, p, target, recovery } = m;
-  const elapsed = t - combo.start;
-  if (t < 0.13) {
-    pose(p, 15);
-  } else if (t < combo.attach) {
-    const bob = 4 * Math.sin(t * 7);
-    c.save();
-    c.translate(x, -155);
-    c.rotate(t * 0.32);
-    c.globalAlpha = 0.27;
-    rays(c, 18, 207, 118, '#fff354');
-    c.restore();
-    teamPose(c, 0, x, 0, 0.71);
-    c.save();
-    c.translate(x - 16, -354 - bob);
-    c.rotate(-0.13);
-    paint(c, 'M-34 -27L-16 -13 0 -36 16 -13 34 -27 26 4H-26Z', '#ffdf31', 4);
-    oval(c, 0, -9, 6, 7, '#ff3d78', 2);
-    c.restore();
-  } else if (t < combo.release) {
-    const lifted = t >= combo.lift;
-    const rise = clamp((t - combo.lift) / 0.18, 0, 1);
-    const scale = lifted ? 0.72 + 0.045 * rise : 0.67;
-    teamPose(c, lifted ? 2 : 1, x, 0, scale);
-    const pulse = 0.5 + 0.5 * Math.cos(t * 28);
-    const bx = x + (lifted ? 43 : 190) * scale,
-      by = (lifted ? 439 : 307) * scale;
-    oval(c, bx, -by, 24 + pulse * 10, 24 + pulse * 10, '#ff417644', 3, '#ffe15b');
-  } else if (elapsed < 0) {
-    teamPose(c, 3, x, 0, 0.69, Math.sin((t - combo.release) * 5) * 0.07);
-    const u = (t - combo.release) / (combo.start - combo.release);
-    const bx = x + 52 + (enemy - x - 152) * u;
-    const by = 307 * (1 - u) + 151 * target.scale * u + 4 * 78 * u * (1 - u);
-    const tilt = -0.09 + u * 0.58;
-    oval(c, bx, -3, 67 + 34 * u, 9, '#0d082977');
-    c.save();
-    c.translate(bx, -by);
-    c.rotate(tilt);
-    for (let i = -2; i <= 2; i++) {
-      strokeLine(c, -265 + 16 * i * i, 18 * i, -48, 18 * i, 7, i % 2 ? '#ff498e' : '#ffe869');
-    }
-    c.restore();
-    teamPose(c, 4, bx, by, 0.65, tilt);
-  } else if (elapsed < combo.rush) {
-    // She rolls away from the detaching heart bomb as Sharma dashes in.
-    const u = clamp(elapsed / 0.32, 0, 1);
-    const partnerX = enemy - 122 - 234 * u;
-    c.save();
-    c.globalAlpha = clamp((0.67 - elapsed) / 0.2, 0, 1);
-    oval(c, partnerX, -4, 108, 13, '#10082692');
-    teamPose(c, 5, partnerX, 64 * (1 - u) + 74 * Math.sin(Math.PI * u), 0.57, 0.5 * (1 - u));
-    c.restore();
-    if (elapsed < 0.48) drawHeartBlast(c, enemy, 155 * target.scale, elapsed / 0.48);
-    const stride = elapsed * 11;
-    pose(p, Math.floor(stride) % 3 === 1 ? 2 : 3, 0, -10 * Math.abs(Math.sin(stride)), 0, true);
-  } else {
-    // Lower the extended hand to meet a shorter opponent's chin.
-    const tilt = Math.max(0, (205 - 230 * target.scale) / 170);
-    if (recovery > 0.26) pose(p, 15);
-    else pose(p, 14, -203 * Math.sin(tilt), 0, tilt);
-    if (recovery === null) {
-      const u = clamp((elapsed - combo.rush) / 0.16, 0, 1);
-      const gx = x + 142 + u * 22,
-        gy = 206 + (230 * target.scale - 206) * u;
-      c.save();
-      c.translate(gx, -gy);
-      c.rotate(0.36);
-      oval(c, -8, -31, 9, 9, '#0000', 4, '#faf4c7');
-      paint(c, 'M-12 -18V-32H14L23 -6H14V-18Z', '#d6dddc', 4);
-      oval(c, 0, 1, 23, 26, '#95b133', 5);
-      for (let i = -1; i <= 1; i++) strokeLine(c, -17, i * 12, 17, i * 12, 3, '#304029');
-      strokeLine(c, -7, -22, -7, 23, 3, '#304029');
-      strokeLine(c, 7, -22, 7, 23, 3, '#304029');
-      c.scale(0.38, 0.38);
-      paint(c, heart, Math.sin(t * 40) > 0 ? '#ff2c69' : '#fff45c', 5);
-      c.restore();
-    } else if (recovery < 0.47)
-      drawHeartBlast(c, enemy, 0.45 * target.y + 209 * target.scale, recovery / 0.47);
+function seatFire(c, x, size, t, fade, front) {
+  c.save();
+  c.translate(x, 0);
+  c.scale(size, size);
+  c.globalAlpha = fade;
+  if (!front) {
+    const glow = c.createRadialGradient(0, -137, 10, 0, -137, 270);
+    glow.addColorStop(0, '#ffca28');
+    glow.addColorStop(1, '#ff471000');
+    oval(c, 0, -137, 270, 270, glow);
   }
+  for (let i = -5; i <= 5; i++) {
+    const phase = 2.56 * i + t * 10;
+    const h = (front ? 48 + Math.abs(i) * 21 : 317 - Math.abs(i) * 22) + 25 * Math.cos(phase);
+    const sway = 22 * Math.sin(phase);
+    const base = 21 * i;
+    for (const [j, color] of ['#f43810', '#ff9411', '#ffe059', '#fff8bb'].entries()) {
+      const w = 32 - 8 * j,
+        peak = h * (1 - j * 0.22);
+      c.fillStyle = color;
+      c.beginPath();
+      c.moveTo(base - w, -5);
+      c.bezierCurveTo(base - 2 * w, -peak * 0.45, base + sway, -peak * 0.58, base - sway, -peak);
+      c.bezierCurveTo(base + 2 * w, -peak * 0.6, base + 1.4 * w, -peak * 0.12, base + w, -5);
+      c.fill();
+    }
+  }
+  if (front) {
+    for (let i = 0; i < 26; i++) {
+      const v = (i * 0.61 + t * 0.95) % 1;
+      const ex = Math.sin(2.6 * i + v) * (120 + 60 * v);
+      strokeLine(c, ex, -389 * v, ex + 3, -389 * v - 10, 3, '#fff6a0');
+    }
+  }
+  c.restore();
+}
+function drawHotSeat(c, m, x, enemy, pose, reduced) {
+  const { p, target, combo, t, recovery } = m;
+  const [cell, pivot, foot, fx, fy, halfWidth] = seats[target.fighter.id];
+  const size = target.scale;
+  const scale = 0.51 * size;
+  const faceX = enemy + (fx - pivot) * scale;
+  const faceY = (fy - foot) * scale;
+  const time = reduced ? 0 : t;
+  const progress = (a, b) => clamp((t - a) / (b - a), 0, 1);
+  const tie = progress(combo.seat, combo.tied);
+  const fire = progress(combo.start, combo.start + 0.17) * (1 - (recovery || 0) / 0.52);
+
+  if (fire) seatFire(c, enemy, size, time, fire, false);
+  if (recovery !== null) {
+    pose(target, recovery > 0.36 ? 11 : 10, 0, 0, 0.43 * Math.sin(recovery * 6));
+  } else if (t < combo.seat) {
+    pose(target, t < combo.cast ? 0 : 10);
+  } else {
+    seatFrame(c, hotSeatTargets, cell, pivot, foot, enemy, scale);
+    drawBindings(c, enemy, scale, halfWidth, tie);
+  }
+
+  if (t < combo.cast) {
+    seatFrame(c, hotSeatSharma, 0, 248, 501, x, 0.69);
+  } else if (t < combo.tied) {
+    const cast = progress(combo.cast, combo.seat);
+    const handX = x + 190,
+      handY = -164;
+    const endX = handX + (enemy - halfWidth * scale - handX) * cast;
+    const endY = handY + (-264 * scale - handY) * cast;
+    const path = new Path2D();
+    path.moveTo(handX, handY);
+    path.quadraticCurveTo(handX + (endX - handX) / 2, endY - 64 * Math.sin(Math.PI * cast), endX, endY);
+    if (cast < 1) path.ellipse(endX + 66 * cast, endY, 66 * cast, 31 * cast, 0, Math.PI, Math.PI + tau);
+    rope(c, path);
+    seatFrame(c, hotSeatSharma, 1, 220, 501, x, 0.7);
+  } else if (t < combo.pour) {
+    seatFrame(c, hotSeatSharma, 2, 230, 498, x, 0.68);
+  } else if (t < combo.retreat) {
+    seatFrame(c, hotSeatSharma, 3, 231, 495, x, 0.72);
+    // The nozzle is 262 source pixels right of the pivot and 370 above the shoes.
+    pourOil(c, x + 262 * 0.72, -370 * 0.72, faceX, faceY - 29 * size, progress(combo.pour, combo.retreat));
+  } else if (t < combo.jet - 0.16) {
+    seatFrame(c, hotSeatSharma, 4, 228, 496, x, 0.65);
+  } else if (recovery === null) {
+    const recoil = reduced ? 0 : 6 * Math.sin(t * 36) * progress(combo.jet, combo.start);
+    c.drawImage(hotSeatJet, x - 134 - recoil, -257, 268, 268);
+    if (t >= combo.jet) {
+      flameJet(c, x + 68 - recoil, -151, faceX, faceY, progress(combo.jet, combo.start), time);
+      if (m.hits && t - m.lastHit < 0.14) {
+        c.save();
+        c.globalAlpha = 1 - (t - m.lastHit) / 0.14;
+        c.translate(faceX, faceY);
+        c.rotate(3 * time);
+        rays(c, 10, 45 * size, 14 * size, '#ffea42', 3, '#ff7100');
+        c.restore();
+      }
+    }
+  } else {
+    seatFrame(c, hotSeatSharma, 5, 253, 496, x, 0.64);
+  }
+  if (fire) seatFire(c, enemy, size, time, fire, true);
 }
 // Raj's thrown hardback and the three animated books share the same binding.
 const bookColors = ['#2377ef', '#df384b', '#14a876'];

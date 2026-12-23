@@ -4,6 +4,36 @@ const { resolve } = require('node:path');
 const assert = require('node:assert/strict');
 const options = process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' };
 
+async function checkFighterHeights(page) {
+  // Only the portable page embeds same-origin art. Chrome disallows reading
+  // canvas pixels after drawing separate files from a file:// URL.
+  const heights = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 420;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    function measure(id, pose) {
+      ctx.resetTransform();
+      ctx.clearRect(0, 0, 420, 420);
+      ctx.translate(210, 390);
+      Renderer.prototype.sprite.call({ ctx }, { fighter: { id } }, pose);
+      const pixels = ctx.getImageData(0, 0, 420, 420).data;
+      let top = 420,
+        bottom = 0;
+      for (let j = 3; j < pixels.length; j += 4) {
+        if (pixels[j] < 128) continue;
+        const row = Math.floor(j / (420 * 4));
+        top = Math.min(top, row);
+        bottom = Math.max(bottom, row);
+      }
+      return bottom - top + 1;
+    }
+    return [0, 15].map((pose) => [measure('raj', pose), measure('sharma', pose)]);
+  });
+  for (const [raj, sharma] of heights) {
+    assert.ok(raj > 300 && raj < 320 && Math.abs(sharma - raj) <= 1, JSON.stringify(heights));
+  }
+}
+
 (async () => {
   const browser = await chromium.launch(options);
   try {
@@ -32,7 +62,7 @@ const options = process.env.CHROME_PATH ? { executablePath: process.env.CHROME_P
       await page.keyboard.press('ArrowLeft');
       assert.equal(await page.evaluate(() => fighters[player].name), 'Sharma');
       await hit('nav .controls');
-      assert.match(await page.textContent('.move-list'), /Belt Snap.*Ghost Rush.*Love Bomb/);
+      assert.match(await page.textContent('.move-list'), /Belt Attack.*Ego Launcher.*Hot Seat/);
       await hit('#panel .primary');
       await page.keyboard.press('ArrowLeft');
       assert.equal(await page.evaluate(() => fighters[player].name), 'Raj');
@@ -65,6 +95,7 @@ const options = process.env.CHROME_PATH ? { executablePath: process.env.CHROME_P
         await page.keyboard.press('Enter');
       }
       await page.waitForSelector('#arena');
+      if (file === 'Brawl-Buds.html') await checkFighterHeights(page);
       assert.equal(await page.evaluate(() => match.people[1].say), 'Game is game.');
       await page.waitForFunction(() => match && match.intro === 0);
       if (touch) await hit('[data-action="special"]');
@@ -170,9 +201,15 @@ const options = process.env.CHROME_PATH ? { executablePath: process.env.CHROME_P
         await special();
         if (index === 5) {
           await page.waitForFunction(() => match.superMove?.t >= 0.6);
-          assert.equal(await page.innerText('#cinematic strong'), 'LOVE BOMB');
+          assert.equal(await page.innerText('#cinematic strong'), 'HOT SEAT');
           await page.waitForFunction(() => match.superMove?.t >= 2.1);
-          assert.ok(await page.evaluate(() => stuntTeam.naturalWidth > 0 && match.superMove.hits === 0));
+          assert.ok(
+            await page.evaluate(
+              () =>
+                [hotSeatSharma, hotSeatTargets, hotSeatJet].every((img) => img.naturalWidth > 0) &&
+                match.superMove.hits === 0,
+            ),
+          );
         }
         await page.waitForFunction(() => match.superMove?.hits > 0);
         if (index === 4) {

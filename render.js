@@ -7,10 +7,12 @@ function loadArt(name) {
   return img;
 }
 const rooftop = loadArt('rooftop');
-const stuntTeam = loadArt('sharma-duo');
+const hotSeatSharma = loadArt('hot-seat-sharma');
+const hotSeatTargets = loadArt('hot-seat-targets');
+const hotSeatJet = loadArt('hot-seat-jet');
 const sheets = Object.fromEntries(fighters.map((f) => [f.id, loadArt(f.id + '-moves')]));
 const hitLabels = {
-  sharma: ['POW!', 'SNAP!', 'GHOSTED!'],
+  sharma: ['BOOM!', 'SNAP!', 'LIFT OFF!'],
   akshat: ['BAM!', 'POW!', 'MWAH!'],
   adwika: ['SLAP!', 'CHOMP!', 'YANK!'],
   shantanu: ['BAM!', 'POW!', 'WHAM!'],
@@ -21,7 +23,7 @@ const hitLabels = {
 // Each hand-drawn atlas contains 16 distinct poses, read left to right.
 // Offsets pin the planted foot during each strike and transition.
 const anchors = {
-  sharma: [15, 12, 13, -4, 24, 14, 32, 44, 20, 5, 5, 0, 11, 19, 15, 0],
+  sharma: [0, 0, 0, 0, -5, -7, 60, 0, 0, 0, -12, 0, 0, 0, 0, 0],
   raj: [4, 4, 0, -3, 25, 7, 24, 23, 7, 3, 0, 0, 9, 0, 15, 5],
   akshat: [5, 5, 0, -4, 26, 9, 68, 23, 8, 2, 0, 0, 9, 0, 11, 12],
   adwika: [5, 12, 0, 0, 23, 11, 29, 20, 4, 7, 0, 0, 14, 12, 26, 0],
@@ -50,7 +52,8 @@ const sumoFrames = [
 ];
 // Raj's raised book and the prone pose cross the regular grid. Crop to the
 // gaps between silhouettes so no part of the neighboring frame flickers in.
-const rajFrames = [  [0, 0, 313, 312],
+const rajFrames = [
+  [0, 0, 313, 312],
   [314, 0, 312, 311],
   [627, 0, 313, 312],
   [941, 0, 313, 312],
@@ -67,29 +70,8 @@ const rajFrames = [  [0, 0, 313, 312],
   [627, 941, 313, 306],
   [941, 925, 313, 322],
 ];
-const sharmaFrames = [
-  // The current sheet is a 6 x 4 atlas of 256 px cells. These are atlas
-  // cell numbers for the renderer's 16 shared pose states; each draw stays
-  // inside one cell, so a neighboring pose can never leak into the canvas.
-  // The last value is the source foot line. The first row has a shorter
-  // baseline than the other rows, which keeps every pose planted at y = 0.
-  [0, 220],  // idle
-  [6, 207],  // jab windup
-  [2, 220],  // walk
-  [3, 220],  // forward step
-  [11, 207], // Inshallah + Bom strike
-  [20, 206], // belt windup
-  [21, 206], // belt strike
-  [9, 207],  // ego launcher follow-through
-  [18, 206], // guard
-  [16, 207], // jump / raised launcher pose
-  [7, 207],  // hurt
-  [29, 164], // knockout
-  [14, 207], // special windup
-  [25, 206], // belt jab
-  [15, 207], // special launch
-  [5, 220],  // intro / victory
-];
+// Sharma's 432 x 384 cells have a four-pixel gutter below the shared foot line.
+const sharmaFrames = Array.from({ length: 16 }, (_, i) => [(i % 4) * 432, Math.floor(i / 4) * 384, 432, 380]);
 const customFrames = { sharma: sharmaFrames, raj: rajFrames, saatvika: sumoFrames };
 function frameFor(m, p) {
   if (m.ended) {
@@ -110,7 +92,7 @@ function frameFor(m, p) {
   if (p.attack) {
     const { t, type, spec } = p.attack;
     if (id === 'sharma') {
-      if (type === 0 && spec.bomb) return t < spec.wind ? 12 : 14;
+      if (type === 0 && spec.bomb) return t < spec.wind ? 12 : 4;
       if (type === 0) return t < 0.065 ? 1 : t < 0.23 ? 4 : 0;
       if (type === 1) return t < spec.wind - 0.035 ? 5 : t < 0.48 ? 6 : 1;
       return t < 0.14 ? 12 : t < 0.34 ? 14 : t < 0.59 ? 7 : 12;
@@ -195,7 +177,7 @@ class Renderer {
       return;
     } else if (type === 'superHit') {
       const final = data.recovery !== null;
-      const color = data.blocked ? '#73efff' : data.p.fighter.color;
+      const color = data.blocked ? '#73efff' : data.id === 'sharma' ? '#ff902f' : data.p.fighter.color;
       const y =
         (data.id === 'adwika' || data.id === 'shantanu' || (data.id === 'sharma' && final) ? 245 : 152) *
         p.scale;
@@ -204,7 +186,7 @@ class Renderer {
       if (final) {
         this.rings.push({ x: p.x, life: 0.38 });
         const word = {
-          sharma: 'BOOM!',
+          sharma: 'BURN!',
           raj: 'SWAT!',
           akshat: 'SLASH!',
           adwika: 'SHRED!',
@@ -213,7 +195,7 @@ class Renderer {
         };
         this.note(data.blocked ? 'BLOCK!' : word[data.id], p.x, 336, color);
       }
-      if (data.id === 'sharma') sound.play('blast', final);
+      if (data.id === 'sharma') sound.play('blaze', final);
       else sound.play(data.blocked ? 'guard' : final ? (data.id === 'raj' ? 'swat' : 'slam') : data.id);
       return;
     } else if (type === 'miss') {
@@ -274,22 +256,8 @@ class Renderer {
     const dx = anchors[p.fighter.id][index] + offset;
     const frames = customFrames[p.fighter.id];
     if (frames) {
-      if (p.fighter.id === 'sharma') {
-        const [cell, baseline] = frames[index];
-        const sourceSize = 256;
-        const rowBounds = [0, 220, 430, 650, 860, 1024];
-        const row = Math.floor(cell / 6);
-        const sx = (cell % 6) * sourceSize;
-        const sy = rowBounds[row];
-        const sourceHeight = rowBounds[row + 1] - sy;
-        const size = 312;
-        const ground = (baseline / sourceSize) * size;
-        const height = (sourceHeight / sourceSize) * size;
-        c.drawImage(sheet, sx, sy, sourceSize, sourceHeight, dx - size / 2, -ground, size, height);
-      } else {
-        const [sx, sy, w, h] = frames[index];
-        c.drawImage(sheet, sx, sy, w, h, dx - w / 2, -h, w, h);
-      }
+      const [sx, sy, w, h] = frames[index];
+      c.drawImage(sheet, sx, sy, w, h, dx - w / 2, -h, w, h);
       return;
     }
     const cell = sheet.naturalWidth / 4;

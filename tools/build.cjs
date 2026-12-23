@@ -3,8 +3,9 @@ const fs = require('node:fs');
 const read = (file) => fs.readFileSync(file, 'utf8');
 const data = (file, type) => 'data:' + type + ';base64,' + fs.readFileSync(file).toString('base64');
 const webp = {};
-for (const file of fs.readdirSync('assets')) {
-  if (file.endsWith('.webp')) webp[file.slice(0, -5)] = data('assets/' + file, 'image/webp');
+const fighterArt = require('../fighters').flatMap(({ id }) => [id, id + '-moves']);
+for (const name of ['rooftop', 'hot-seat-sharma', 'hot-seat-targets', 'hot-seat-jet', ...fighterArt]) {
+  webp[name] = data('assets/' + name + '.webp', 'image/webp');
 }
 const css = read('style.css').replace(/url\(["']?(assets\/[^"')]+)["']?\)/g, (_, file) => {
   const type = file.endsWith('woff2') ? 'font/woff2' : 'image/webp';

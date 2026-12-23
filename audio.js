@@ -88,13 +88,25 @@ const sound = (() => {
         noise(2350, 0.13, 0.85, 0.008);
         tone(410, 75, n ? 0.14 : 0.09, 0.76, 'triangle');
         break;
-      case 'blast':
-        tone(136, 25, n ? 0.62 : 0.42, 1, 'sine');
-        noise(1600, 0.48, 1.45);
-        tone(410, 46, 0.24, 0.33, 'sawtooth');
+      case 'lasso':
+        noise(3200, 0.28, 0.9, 0.1);
+        tone(560, 120, 0.09, 0.55, 'triangle', 0.22);
         break;
-      case 'ticking':
-        for (let i = 0; i < 3; i++) tone(860 + i * 170, 720, 0.075, 0.23, 'square', i * 0.095);
+      case 'pour':
+        noise(1700, 0.47, 0.42, 0.19);
+        for (let i = 0; i < 9; i++) tone(180 + (i % 3) * 43, 475, 0.12, 0.34, 'sine', i * 0.09);
+        break;
+      case 'fart':
+        noise(420, 0.43, 0.9, 0.05);
+        for (let i = 0; i < 11; i++) {
+          tone(142 - i * 7, 52 - i * 2, 0.098, 0.57, 'sawtooth', i * 0.043);
+        }
+        tone(102, 34, 0.47, 0.94, 'sine');
+        break;
+      case 'blaze':
+        noise(1800, 0.48, 1.6, 0.08);
+        noise(6700, 0.23, 0.56);
+        tone(n ? 150 : 92, 29, n ? 0.51 : 0.32, n ? 1 : 0.7, 'sine');
         break;
       case 'adwika':
         noise(5400, 0.17, 1.35, 0.024);

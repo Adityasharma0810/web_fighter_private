@@ -31,7 +31,7 @@ Each fighter also has a Skill on **L** that recharges every 5.5 seconds, indepen
 | Shantanu | Snack Attack | Gut Punch | Feast Kick restores up to seven health points before a flying kick. |
 | Saatvika | Palm Thrust | Belly Bump | Sumo Splash targets the opponent’s position at takeoff. Jump or move clear of the landing to dodge it. |
 | Raj | Spine Jab | Hardcover Slam | Book Toss sends a spinning textbook across the rooftop. Jump over it or block. |
-| Sharma | Cold Jab | Belt Snap | Every third jab uses the leather belt for extra reach. Ghost Rush dashes through incoming kisses and books before a flying kick. |
+| Sharma | Inshallah + Bom | Belt Attack | Ego Launcher sends the opponent into the air. Use the bomb at range and the belt up close. |
 
 ## Specials
 
@@ -42,7 +42,7 @@ Each fighter also has a Skill on **L** that recharges every 5.5 seconds, indepen
 | Shantanu | Buffet Burst | Feed the opponent four burgers, then send them flying in a burst of burgers and fries for 95 total damage. |
 | Akshat | Sword Storm | Launch six swords from a heart-shaped belt buckle. The final sword knocks out an unguarded opponent. Hold block before the first hit to take 24 total damage instead. |
 | Raj | Swat Team | Three living books swoop in for 14 damage each. Raj follows with a giant fly swatter for another 56, dealing 98 total damage. |
-| Sharma | Love Bomb | Sharma uses his stunt partner as a human chair, clips the heart bomb to her harness and throws her across the roof for 36 damage. She lands safely while he rushes in with a 64-damage grenade finisher. |
+| Sharma | [Hot Seat](sharma-special.mp4) | Sharma ties his rival to a chair, pours oil over them, turns around and lets out a fiery fart at face height. Three hits deal 18 damage each and the last deals 46, for 100 total. |
 
 For Sumo Sling, use **A/D** or the left and right arrows to adjust the landing point. Aim for a green reticle, then press **U** again or tap **Launch**. You can also drag back on the arena to increase range and release to launch. The sling fires automatically after five seconds. A miss uses the full bar.
 

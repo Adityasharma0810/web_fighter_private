@@ -153,10 +153,10 @@ const fighters = [
     speed: 385,
     signatureIntro: true,
     moves: ['Inshallah + Bom', 'Belt Attack', 'Ego Launcher'],
-    superName: 'Love Bomb',
+    superName: 'Hot Seat',
     tactic: 'Use Inshallah + Bom up close, snap the belt for extra reach, and finish with a fast rising strike.',
     superTip:
-      'Sit on your partner’s back, clip a heart bomb to her harness and throw her at your rival. Dash in for the grenade finish.',
+      'Tie your rival to a chair, pour oil over them and let a fiery fart rip right in their face.',
     intro: [
       'I catch flights. You catch hands.',
       'We look good together. Mostly me.',
@@ -184,11 +184,11 @@ const fighters = [
       'I’m great at creating distance.',
     ],
     superLines: [
-      'I’m the prize. She’s the fireworks.',
-      'You wanted a big gesture.',
-      'This is as close as we get.',
-      'I saved the last dance for me.',
-      'A little something before I vanish.',
+      'I saved you a seat.',
+      'I had beans for lunch.',
+      'You said I was cold.',
+      'Front row. Just for you.',
+      'I bring the heat. You take it.',
     ],
     win: [
       'No rematch. You’ll get attached.',
