@@ -83,7 +83,7 @@ const fighters = [
     id: 'raj',
     name: 'Raj',
     signatureIntro: true,
-    title: 'The Bookworm',
+    title: 'The Cerebral ',
     icon: 'book',
     color: '#57bcff',
     speed: 375,
@@ -152,9 +152,9 @@ const fighters = [
     color: '#beff32',
     speed: 385,
     signatureIntro: true,
-    moves: ['Cold Jab', 'Belt Snap', 'Ghost Rush'],
+    moves: ['Inshallah + Bom', 'Belt Attack', 'Ego Launcher'],
     superName: 'Love Bomb',
-    tactic: 'Swing the belt for extra reach. Every third jab uses it too. Ghost through a flying book or kiss.',
+    tactic: 'Use Inshallah + Bom up close, snap the belt for extra reach, and finish with a fast rising strike.',
     superTip:
       'Sit on your partner’s back, clip a heart bomb to her harness and throw her at your rival. Dash in for the grenade finish.',
     intro: [
